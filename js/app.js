@@ -285,7 +285,8 @@ function iniciarListeners() {
     if (!s.exists()) return;
     const novo = { ...s.data(), id: s.id };
     const mudouPapel = novo.papel !== usuario.papel || novo.ativo !== usuario.ativo;
-    usuario = novo; renderUser();
+    const mudouGeral = !!novo.geral !== !!usuario.geral;
+    usuario = novo; renderUser(); if (mudouGeral) agendarRender();
     if (mudouPapel) { if (!PAPEIS[novo.papel] || novo.papel === 'pendente' || novo.ativo === false) { pararListeners(); telaPendente(); } else { db = normalizar({}); iniciarListeners(); render(); } }
   }, erro('eu')));
 }
@@ -417,6 +418,8 @@ function toast(msg, tipo = 'info') {
   el.innerHTML = `<span class="ti">${ic({ ok: 'check', err: 'x', warn: 'alert', info: 'bell' }[tipo] || 'bell')}</span><span>${esc(msg)}</span>`;
   w.appendChild(el);
   while (w.children.length > 4) w.firstChild.remove();
+  // Fica por cima até de uma janela aberta
+  if (w.showPopover) { w.popover = 'manual'; if (w.matches(':popover-open')) w.hidePopover(); w.showPopover(); }
   setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 320); }, 3600);
 }
 
@@ -1018,6 +1021,7 @@ function vAdmin() {
 function admUsuarios() {
   const l = [...db.usuarios].sort((a, b) => (b.papel === 'pendente') - (a.papel === 'pendente') || String(a.nome).localeCompare(String(b.nome)));
   return `<div class="table-wrap"><table><thead><tr><th>Nome</th><th>Acesso</th><th class="opc">Última vez</th><th><span class="sr">Ações</span></th></tr></thead><tbody>${l.map(u => `<tr><td><b>${esc(u.nome || '')}</b>${u.id === usuario.id ? ' (você)' : ''}<small>${esc(u.email || '')}</small></td><td>${u.geral ? 'Administrador geral' : (PAPEIS[u.papel] || PAPEIS.pendente).nome}${u.ativo === false ? '<small>Desativado</small>' : ''}</td><td class="opc muted">${u.ultimoAcesso ? fmtDataHora(u.ultimoAcesso) : 'Nunca entrou'}</td><td class="actions"><button class="btn sm ${u.papel === 'pendente' ? 'primary' : ''}" data-act="editarUsuario" data-id="${u.id}">${u.papel === 'pendente' ? 'Liberar acesso' : 'Editar'}</button>${u.email ? `<button class="btn sm" data-act="resetSenha" data-id="${u.id}">Nova senha</button>` : ''}</td></tr>`).join('')}</tbody></table></div>
+  ${usuario.geral ? `<section class="estreito"><h2>Administrador geral</h2><p>É você. Ninguém pode tirar o acesso desta conta. Se outra pessoa for assumir, passe para a conta dela.</p><button class="btn" data-act="transferirGeral">Transferir para outra conta</button></section>` : ''}
   <details><summary>O que cada tipo de acesso pode fazer</summary><dl class="ficha">${Object.entries(PAPEIS).filter(([k]) => k !== 'pendente').map(([, p]) => `<div><dt>${p.nome}</dt><dd>${p.desc}</dd></div>`).join('')}</dl></details>`;
 }
 function admIgreja() {
@@ -1091,6 +1095,37 @@ function abrirUsuario(id) {
       } catch (e) { console.error(e); toast(e.code && e.code.startsWith('auth/') ? msgAuth(e) : 'Sem permissão ou sem internet para salvar o usuário.', 'err'); return false; }
       registrar(id ? 'Editou usuário' : 'Criou usuário', `${nome} (${PAPEIS[papelNovo].nome})`); salvar();
       toast(id ? 'Usuário atualizado.' : 'Usuário criado.', 'ok');
+    },
+  });
+}
+
+function transferirGeral() {
+  if (!usuario.geral) return;
+  const contas = db.usuarios.filter(u => u.id !== usuario.id && u.ativo !== false && u.papel !== 'pendente' && PAPEIS[u.papel]).sort((a, b) => String(a.nome).localeCompare(String(b.nome)));
+  if (!contas.length) { toast('Ainda não há outra conta liberada. Crie ou libere a conta da pessoa primeiro.', 'warn'); return; }
+  abrirModal({
+    titulo: 'Transferir o administrador geral',
+    corpo: `<div class="form-grid">
+      ${campo('Quem vai ser o administrador geral', sel('para', [['', 'Escolha a conta'], ...contas.map(u => [u.id, `${u.nome} (${u.email})`])], ''), 'full')}
+      <div class="note full"><span>Essa pessoa passa a ter acesso total, e ninguém poderá tirar. Você continua como administrador comum. Depois, só ela pode devolver.</span></div>
+      ${campo('Sua senha, para confirmar', pwField('senha', 'current-password', 'required'), 'full')}
+    </div>`,
+    rodape: '<button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn primary">Transferir</button>',
+    aoSalvar: async f => {
+      const novo = contas.find(u => u.id === f.para), b = $('#modalFoot [type=submit]'); if (b.disabled) return false;
+      if (!novo) { toast('Escolha a conta que vai receber.', 'warn'); return false; }
+      if (!navigator.onLine) { toast('Conecte à internet para transferir.', 'warn'); return false; }
+      b.disabled = true;
+      try {
+        await reauthenticateWithCredential(auth.currentUser, EmailAuthProvider.credential(auth.currentUser.email, f.senha));
+        // As duas contas mudam juntas: ou troca tudo, ou não troca nada
+        const lote = writeBatch(fs);
+        lote.update(doc(fs, 'users', novo.id), { geral: true, papel: 'admin' });
+        lote.update(doc(fs, 'users', usuario.id), { geral: false, geralPara: novo.id });
+        await lote.commit();
+      } catch (e) { console.error(e); b.disabled = false; toast(e.code && e.code.startsWith('auth/') ? msgAuth(e) : 'Não deu para transferir. Nada mudou.', 'err'); return false; }
+      registrar('Transferiu o administrador geral', novo.nome); salvar();
+      toast(`${novo.nome} agora é o administrador geral.`, 'ok');
     },
   });
 }
@@ -1981,6 +2016,7 @@ const ACT = {
   imprimirRelatorio: () => imprimirHtml(htmlRelatorio()),
   editarRelatorio: d => abrirRelatorio(d.k),
   procurarAtualizacao: () => verAtualizacao(true),
+  transferirGeral: () => transferirGeral(),
   abrirCulto: d => abrirCulto(d.key),
   lancarOferta: d => abrirOferta(d.lote),
   novaEntrada: d => abrirEntrada(null, d.tipo ? { tipo: d.tipo } : {}),
@@ -2352,12 +2388,8 @@ async function entrarComo(user) {
   const agora = new Date().toISOString();
   const basico = { nome: nomeCadastro || user.displayName || user.email.split('@')[0], email: user.email, ativo: true, membroId: '', criado: agora, ultimoAcesso: agora };
   if (!snap.exists()) {
-    // Administrador geral: as regras do servidor só aceitam se o e-mail estiver confirmado
-    try { await setDoc(ref, { ...basico, papel: 'admin', geral: true }); }
-    catch (e) { await setDoc(ref, { ...basico, papel: 'pendente', geral: false }); }
+    await setDoc(ref, { ...basico, papel: 'pendente', geral: false });
     snap = await getDoc(ref);
-  } else if (snap.data().papel === 'pendente' && user.emailVerified) {
-    try { await updateDoc(ref, { papel: 'admin', geral: true }); snap = await getDoc(ref); } catch (e) { /* conta comum: segue pendente */ }
   }
   nomeCadastro = '';
   usuario = { ...snap.data(), id: user.uid };

@@ -1,13 +1,13 @@
 {
- "versao": "2.2.0",
+ "versao": "2.3.0",
  "novidades": [
-  "Tela Início nova, com o próximo culto embaixo da foto da igreja",
-  "O aplicativo se ajusta a qualquer tamanho de tela, do celular ao monitor grande"
+  "O administrador geral pode ser transferido para outra conta",
+  "Os avisos aparecem por cima das janelas abertas"
  ],
  "arquivos": {
-  "index.html": "c2e919d67af0da74d4d04c0919724ec9b442a4dd09acaf45f9f9367060bc3762",
-  "css/style.css": "2ef88ff36352bed9abd4a1c02ce3da28272e5873b94c3f8bd97a0bba3b392ebb",
-  "js/app.js": "20f3de6e3dadc88190006569c3ce7b118c0fc6875f8c6cf2953e43556c2f329a",
+  "index.html": "b545e6174b0546f3fdcb40e9685b7c7885b3b70d28919709b0e0dbd0699c7547",
+  "css/style.css": "67888b428cfa2878a5341c7c71a8c2a042ea5b501e59f904c0164a7cfa4448cd",
+  "js/app.js": "7be3cefa77f71bc14c5542e8eb02ae7eecf660ad900e1776b30de29ee1f06b18",
   "js/atualizar.js": "a97ec562c893f447101c47cb5dc718134056949901a517886d876f48e831b2fd",
   "js/firebase/firebase-app.js": "51c7e6d4d04712c107f737df6169490de69dcc3833ebf988e536994b98eff460",
   "js/firebase/firebase-auth.js": "1c1b9ea1bd9ece91a2a4397c7334b1f0f94b65fca84529b7e6f9ba9a60c49b1f",
