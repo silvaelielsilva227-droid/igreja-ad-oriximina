@@ -29,6 +29,22 @@ async function sinais() {
   }
   return r;
 }
+// O motivo que o próprio Android registrou para os últimos fechamentos
+const motivo = () => { try { return adb(`shell dumpsys activity exit-info ${PKG}`).split('\n').map(l => l.trim()).filter(l => /reason=|description=/.test(l)).slice(0, 6).join(' ').slice(0, 700); } catch (e) { return 'sem motivo'; } };
+// Logo depois de ligar, o Google Play Services se reinicia e derruba os aplicativos que dependem dele.
+// Espera isso passar com o app aberto; qualquer outro motivo de fechamento reprova o teste
+async function acalmar() {
+  const pid = p => { try { return adb('shell pidof ' + p); } catch (e) { return ''; } };
+  const abre = () => adb(`shell am start -W -n ${PKG}/.MainActivity`);
+  let gms = pid('com.google.android.gms.persistent'), desde = Date.now(), quedas = 0; const t = Date.now();
+  abre();
+  while (Date.now() - t < 240000 && (Date.now() - t < 100000 || Date.now() - desde < 60000)) {
+    await z(2000);
+    const g = pid('com.google.android.gms.persistent'); if (g !== gms) { gms = g; desde = Date.now(); }
+    if (!pid(PKG)) { quedas++; const m = motivo(); if (!/DEPENDENCY DIED/.test(m)) throw new Error('o app fechou sozinho: ' + m); abre(); }
+  }
+  aviso(`celular virtual pronto em ${Math.round((Date.now() - t) / 1000)} s; o Play Services derrubou o app ${quedas} vez(es)`);
+}
 const parou = r => /PAROU|ERRO/.test(JSON.stringify(r)) || !r.abriu;
 const registro = () => { try { return adb('logcat -d -t 1500').split('\n').filter(l => /chromium|Capacitor|AndroidRuntime|ANR|adoriximina|lowmemory/i.test(l)).slice(-14).map(l => l.slice(19, 170)).join(' | '); } catch (e) { return 'sem registro'; } };
 const abrir = async () => { adb(`shell am force-stop ${PKG}`); adb(`shell am start -W -n ${PKG}/.MainActivity`); await ligar(); await z(6000); };
@@ -50,7 +66,7 @@ async function atualizar(v, arquivo, conteudo) {
   await js(`document.querySelector('#modalFoot [type=submit]').click()`); await z(9000);
 }
 (async () => {
-  await abrir(); let e = await estado(); const original = e.versao;
+  await acalmar(); await abrir(); let e = await estado(); const original = e.versao;
   confere('abre com o sistema de dentro', e, e.abriu && /Continuar com e-mail/.test(e.tela));
   const fb = await js(`const { FIREBASE_CONFIG: c } = await import('./js/firebase-config.js'); return (await fetch('https://firestore.googleapis.com/v1/projects/' + c.projectId + '/databases/(default)/documents/config/geral')).status`);
   confere('fala com o Firebase e ele recusa quem não entrou', fb, fb === 403);
@@ -73,4 +89,4 @@ async function atualizar(v, arquivo, conteudo) {
   await z(24000); e = await estado(); confere('voltou sozinho para a versão instalada', e, e.versao === original && e.abriu && e.marca === 'guardado');
   await abrir(); e = await estado(); confere('segue bom depois de reabrir', e, e.versao === original && e.abriu);
   process.exit(0);
-})().catch(e => { aviso('ERRO ' + (e.stack || e) + ' ' + registro(), false); process.exit(1); });
+})().catch(e => { aviso('ERRO ' + (e.stack || e) + ' MOTIVO ' + motivo() + ' ' + registro(), false); process.exit(1); });
