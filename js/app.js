@@ -505,27 +505,53 @@ function saldoAte(y, m) { const lim = prefixoMes(y, m) + '-99'; return (Number(d
 /* =====================================================================
    PAINEL
    ===================================================================== */
+const VERSICULOS = [
+  ['Alegrei-me quando me disseram: Vamos à casa do Senhor.', 'Salmos 122.1'], ['O Senhor é o meu pastor; nada me faltará.', 'Salmos 23.1'],
+  ['Servi ao Senhor com alegria e apresentai-vos a ele com canto.', 'Salmos 100.2'], ['Posso todas as coisas naquele que me fortalece.', 'Filipenses 4.13'],
+  ['Oh! Quão bom e quão suave é que os irmãos vivam em união!', 'Salmos 133.1'], ['Orai sem cessar.', '1 Tessalonicenses 5.17'],
+  ['Deus é o nosso refúgio e fortaleza, socorro bem presente na angústia.', 'Salmos 46.1'], ['Até aqui nos ajudou o Senhor.', '1 Samuel 7.12'],
+  ['Este é o dia que fez o Senhor; regozijemo-nos e alegremo-nos nele.', 'Salmos 118.24'], ['Eu e a minha casa serviremos ao Senhor.', 'Josué 24.15'],
+];
 function vPainel() {
-  const t = hoje(), agora = new Date();
-  const semana = [...Array(7)].map((_, i) => { const d = new Date(t); d.setDate(d.getDate() + i); return { d, itens: itensDoDia(d).filter(x => x.ate > agora) }; }).filter(x => x.itens.length);
-  const prox = semana[0] && { ...semana[0].itens[0], d: semana[0].d };
-  const quando = !prox ? '' : prox.ini <= agora ? 'Acontecendo agora' : iso(prox.d) === iso(t) ? 'Hoje' : diasAte(iso(prox.d)) === 1 ? 'Amanhã' : DIAS[prox.d.getDay()];
-  const pend = pendencias();
-  const aniv = db.membros.filter(m => m.ativo !== false && m.nascimento && diasProxAniv(m.nascimento) <= 7).sort((a, b) => diasProxAniv(a.nascimento) - diasProxAniv(b.nascimento));
-  const r = pode('financeiro') ? resumoMes(t.getFullYear(), t.getMonth()) : null;
+  const t = hoje(), agora = new Date(), y = t.getFullYear(), m = t.getMonth(), fin = pode('financeiro');
+  const dias = [...Array(7)].map((_, i) => { const d = new Date(t); d.setDate(d.getDate() + i); return { d, itens: itensDoDia(d), fora: cultosDoDia(d).filter(c => c.cancelado) }; });
+  // Próximo compromisso, com o que já se sabe dele
+  const diaP = dias.find(x => x.itens.some(i => i.ate > agora)), prox = diaP && diaP.itens.find(i => i.ate > agora), n = diaP ? diasAte(iso(diaP.d)) : 0;
+  const reg = prox && prox.key ? db.cultos[prox.key] || {} : {};
+  const quem = [reg.pregador && `Pregador: ${esc(reg.pregador)}`, reg.dirigente && `Dirigente: ${esc(reg.dirigente)}`, prox && prox.local && esc(prox.local)].filter(Boolean).join('. ');
+  const quando = !prox ? '' : prox.ini <= agora ? `Acontecendo agora${prox.fim ? `, até ${prox.fim}` : ''}` : `${n === 0 ? 'Hoje' : n === 1 ? 'Amanhã' : DIAS[diaP.d.getDay()]}${prox.hora ? ` às ${prox.hora}` : ''}${n === 0 ? `, ${relativo(prox.ini)}` : ''}`;
+  const h = agora.getHours(), ola = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite', v = VERSICULOS[Math.floor(t.getTime() / 86400000) % VERSICULOS.length];
+  const atalhos = [edita('financeiro') && ['novaEntrada', 'Novo recibo', 'receipt'], edita('financeiro') && ['lancarOferta', 'Lançar oferta', 'wallet'], edita('membros') && ['novoMembro', 'Novo membro', 'users'], edita('eventos') && ['novoEvento', 'Novo evento', 'calendar']].filter(Boolean);
+  // Números
+  const ativos = db.membros.filter(x => x.ativo !== false), novos = ativos.filter(x => String(x.desde || '').startsWith(String(y))).length;
+  const d30 = new Date(t); d30.setDate(d30.getDate() - 30);
+  const recentes = Object.entries(db.cultos).filter(([k, r]) => k.slice(0, 10) >= iso(d30) && k.slice(0, 10) <= iso(t) && !r.cancelado), com = recentes.filter(([, r]) => Number(r.presentes) > 0);
+  const media = com.length ? Math.round(com.reduce((s, [, r]) => s + Number(r.presentes), 0) / com.length) : 0, visit = recentes.reduce((s, [, r]) => s + (Number(r.visitantes) || 0), 0);
+  const r = fin ? resumoMes(y, m) : null, mes = MESES[m].toLowerCase();
+  const nums = [pode('membros') && ['Membros ativos', ativos.length, novos ? `${novos} ${novos === 1 ? 'entrou' : 'entraram'} em ${y}` : ''],
+    ['Presença por culto', media || '–', media ? 'média de 30 dias' : 'sem registro em 30 dias'], ['Visitantes', visit, 'em 30 dias'],
+    r && ['Dízimos', brl(r.diz), `em ${mes}`], r && ['Ofertas', brl(r.ofe), `em ${mes}`], r && ['Saldo em caixa', brl(saldoAte(y, m)), `até ${mes}`, saldoAte(y, m) < 0 ? 'neg' : '']].filter(Boolean);
+  // Últimos cultos
+  const ult = []; for (let i = 0; i < 21 && ult.length < 6; i++) { const d = new Date(t); d.setDate(d.getDate() - i); cultosValidos(d).filter(c => fimDoCulto(c) < agora).reverse().forEach(c => ult.length < 6 && ult.push(c)); }
+  const linhaC = c => { const g = db.cultos[c.key], tem = temRegistro(g), of = fin ? soma(ofertasDe(c.key)) : 0, d = parse(c.data); return `<tr class="clic" data-act="abrirCulto" data-key="${c.key}"><td><b>${fmtDM(c.data)}</b> <span class="muted">${DIAS_C[d.getDay()]}</span></td><td>${esc(c.nome)}${tem && g.pregador ? `<small>${esc(g.pregador)}</small>` : ''}</td>${tem ? `<td class="num ${Number(g.presentes) ? 'uc-p' : ''}">${Number(g.presentes) || '–'}</td>` : `<td class="num">${edita('cultos') ? `<button class="lnk" data-act="abrirCulto" data-key="${c.key}">Registrar</button>` : '–'}</td>`}${fin ? `<td class="num">${of ? brl(of) : '–'}</td>` : ''}</tr>`; };
+  const pend = pendencias().filter(([, , a]) => !a.includes('abrirCulto'));
+  const aniv = ativos.filter(x => x.nascimento && diasProxAniv(x.nascimento) <= 14).sort((a, b) => diasProxAniv(a.nascimento) - diasProxAniv(b.nascimento));
+  const evs = db.eventos.filter(e => e.data >= iso(t)).sort((a, b) => a.data.localeCompare(b.data)).slice(0, 4);
   return `
-  ${cab(`${DIAS[t.getDay()]}, ${t.getDate()} de ${MESES[t.getMonth()].toLowerCase()}`)}
-  ${prox ? `<button class="agora" ${prox.alvo}><span class="agora-h">${esc(prox.hora || 'Dia todo')}</span><span class="agora-t"><b>${esc(prox.nome)}</b><span>${quando}${prox.fim ? `, até ${esc(prox.fim)}` : ''}${prox.local ? `, ${esc(prox.local)}` : ''}</span></span></button>` : ''}
-  <div class="duas">
-    <section><h2>Próximos dias</h2>
-      ${semana.length ? semana.map(({ d, itens }) => `<div class="dia"><div class="dia-d"><b>${iso(d) === iso(t) ? 'Hoje' : DIAS[d.getDay()].replace('-feira', '')}</b><span>${fmtDM(iso(d))}</span></div><div>${itens.map(x => `<button class="ag" ${x.alvo}><i style="background:${x.cor}"></i><span class="ag-h">${esc(x.hora)}</span><span>${esc(x.nome)}</span></button>`).join('')}</div></div>`).join('') : '<p class="muted">Nada marcado para os próximos sete dias.</p>'}
-    </section>
+  <header class="capa"><div class="capa-t"><p>${DIAS[t.getDay()]}, ${t.getDate()} de ${mes}</p><h1>${ola}, ${esc(String(usuario.nome || '').trim().split(' ')[0])}</h1><p class="capa-v">${v[0]} <span>${v[1]}</span></p></div>
+    ${prox ? `<button class="capa-p" ${prox.alvo}><span>${quando}</span><b>${esc(prox.nome)}</b>${quem ? `<small>${quem}</small>` : ''}</button>` : '<div class="capa-p"><b>Nada marcado nos próximos sete dias</b></div>'}</header>
+  ${atalhos.length ? `<nav class="atalhos" aria-label="Atalhos">${atalhos.map(([a, l, i]) => `<button data-act="${a}">${ic(i)}<span>${l}</span></button>`).join('')}</nav>` : ''}
+  ${pend.length ? `<section class="quadro avisar"><h2>Para resolver</h2><ul class="pend">${pend.slice(0, 4).map(([x, b, a]) => `<li><span>${esc(x)}</span><button class="btn sm" ${a}>${b}</button></li>`).join('')}</ul></section>` : ''}
+  <section><h2>Próximos sete dias</h2><div class="semana7">${dias.map(({ d, itens, fora }, i) => `<div class="s7 ${i === 0 ? 'hoje' : ''} ${itens.length + fora.length ? '' : 'nada'}"><div class="s7-d"><span>${i === 0 ? 'Hoje' : DIAS_C[d.getDay()]}</span><b>${d.getDate()}</b></div><div>${itens.map(x => `<button class="s7-i ${x.ate < agora ? 'foi' : ''}" style="--c:${x.cor}" ${x.alvo}><span>${esc(x.hora)}</span>${esc(x.curto || x.nome)}</button>`).join('')}${fora.map(c => `<button class="s7-i fora" data-act="abrirCulto" data-key="${c.key}"><span>Não vai ter</span><s>${esc(c.curto)}</s></button>`).join('')}</div></div>`).join('')}</div></section>
+  <section class="n6">${numeros(nums)}</section>
+  <div class="duas inicio">
     <div>
-      ${pend.length ? `<section><h2>Para resolver</h2><ul class="pend">${pend.slice(0, 4).map(([x, b, a]) => `<li><span>${esc(x)}</span><button class="btn sm" ${a}>${b}</button></li>`).join('')}</ul>${pend.length > 4 ? `<p class="muted">E mais ${pend.length - 4}.</p>` : ''}</section>` : ''}
-      <section><h2>Aniversários da semana</h2>
-        ${aniv.length ? `<ul class="pend">${aniv.slice(0, 6).map(m => { const n = diasProxAniv(m.nascimento), z = linkZap(m.telefone); return `<li><span><b>${esc(m.nome)}</b><small>${n === 0 ? 'Hoje' : n === 1 ? 'Amanhã' : fmtDM(m.nascimento)}</small></span>${z ? `<a class="btn sm" href="${z}" target="_blank" rel="noopener">WhatsApp</a>` : ''}</li>`; }).join('')}</ul>` : '<p class="muted">Ninguém faz aniversário nos próximos sete dias.</p>'}
-      </section>
-      ${r ? `<section><h2>Caixa de ${MESES[t.getMonth()].toLowerCase()}</h2><table class="mini"><tbody><tr><td>Entrou</td><td class="num">${brl(r.tot)}</td></tr><tr><td>Saiu</td><td class="num">${brl(r.des)}</td></tr><tr><td><b>Resultado</b></td><td class="num"><b class="${r.saldo < 0 ? 'neg' : ''}">${brl(r.saldo)}</b></td></tr></tbody></table><p><a href="#financeiro">Abrir o financeiro</a></p></section>` : ''}
+      <section class="quadro"><h2>Últimos cultos</h2>${ult.length ? `<div class="table-wrap"><table class="uc"><thead><tr><th>Dia</th><th>Culto</th><th class="num">Presentes</th>${fin ? '<th class="num">Oferta</th>' : ''}</tr></thead><tbody>${ult.map(linhaC).join('')}</tbody></table></div>` : '<p class="muted">Ainda não houve culto.</p>'}<p><a href="#cultos">Ver a agenda</a></p></section>
+      ${fin ? `<section class="quadro"><h2>Caixa nos últimos seis meses <span class="chave"><i class="b-e"></i>Entrou <i class="b-s"></i>Saiu</span></h2>${barrasAno(mesesAtras(6, y, m).map(x => { const k = resumoMes(x.y, x.m); return { l: MESES_C[x.m], e: k.tot, s: k.des }; }))}<p><a href="#financeiro">Abrir o financeiro</a></p></section>` : ''}
+    </div>
+    <div>
+      <section class="quadro"><h2>Próximos eventos</h2>${evs.length ? `<ul class="pend evs">${evs.map(e => `<li><button class="ev-l" data-act="editarEvento" data-id="${e.id}"><span class="ev-d"><b>${parse(e.data).getDate()}</b>${MESES_C[parse(e.data).getMonth()]}</span><span><b>${esc(e.titulo)}</b><small>${[DIAS[parse(e.data).getDay()], e.inicio && `às ${esc(e.inicio)}`].filter(Boolean).join(' ')}</small></span></button></li>`).join('')}</ul>` : `<p class="muted">Nenhum evento marcado.</p>${edita('eventos') ? '<p><button class="lnk" data-act="novoEvento">Marcar um evento</button></p>' : ''}`}</section>
+      <section class="quadro"><h2>Aniversariantes</h2>${aniv.length ? `<ul class="pend">${aniv.slice(0, 6).map(x => { const k = diasProxAniv(x.nascimento), z = linkZap(x.telefone); return `<li><span class="who-cell">${avatar(x.nome, '', x.foto)}<span><b>${esc(x.nome)}</b><small>${k === 0 ? 'É hoje' : k === 1 ? 'Amanhã' : `Dia ${fmtDM(x.nascimento)}`}</small></span></span>${z ? `<a class="btn sm" href="${z}" target="_blank" rel="noopener">WhatsApp</a>` : ''}</li>`; }).join('')}</ul>` : '<p class="muted">Ninguém faz aniversário nos próximos quinze dias.</p>'}</section>
     </div>
   </div>`;
 }
@@ -1029,7 +1055,8 @@ function abrirUsuario(id) {
           const sec = initializeApp(FIREBASE_CONFIG, 'cadastro-' + Date.now());
           try {
             const cred = await createUserWithEmailAndPassword(getAuth(sec), email, f.senha);
-            await updateProfile(cred.user, { displayName: nome });
+            localStorage.setItem('adUltimaForma', 'email');
+      await updateProfile(cred.user, { displayName: nome });
             await setDoc(doc(fs, 'users', cred.user.uid), { nome, email, papel: papelNovo, ativo, geral: false, membroId: f.membroId || '', criado: new Date().toISOString(), ultimoAcesso: '' });
             await signOut(getAuth(sec));
           } finally { deleteApp(sec).catch(() => {}); }
@@ -1256,7 +1283,7 @@ function barrasAno(meses) {
 function itensDoDia(d) {
   const ds = iso(d);
   return [
-    ...cultosValidos(d).map(c => ({ hora: c.inicio, fim: c.fim, nome: c.nome, local: '', cor: c.cor, alvo: `data-act="abrirCulto" data-key="${c.key}"`, ini: inicioDoCulto(c), ate: fimDoCulto(c) })),
+    ...cultosValidos(d).map(c => ({ hora: c.inicio, fim: c.fim, nome: c.nome, curto: c.curto, key: c.key, local: '', cor: c.cor, alvo: `data-act="abrirCulto" data-key="${c.key}"`, ini: inicioDoCulto(c), ate: fimDoCulto(c) })),
     ...db.eventos.filter(e => e.data === ds).map(e => ({ hora: e.inicio || '', fim: e.fim || '', nome: e.titulo, local: e.local || '', cor: '#1b4f8a', alvo: `data-act="editarEvento" data-id="${e.id}"`, ini: horaEm(ds, e.inicio), ate: horaEm(ds, e.fim || '23:59') })),
   ].sort((a, b) => a.hora.localeCompare(b.hora));
 }
@@ -2041,6 +2068,7 @@ const FORMS = {
     try {
       await setPersistence(auth, d.lembrar === 'on' ? browserLocalPersistence : browserSessionPersistence);
       await signInWithEmailAndPassword(auth, d.email.trim(), d.senha);
+      localStorage.setItem('adUltimaForma', 'email');
     } catch (e) { const m = msgAuth(e); return erroAuth(googleOk && /incorretos/.test(m) ? m + ' Se você criou a conta pelo Google, use o botão do Google.' : m); }
   },
   async esqueci(d) {
@@ -2191,7 +2219,7 @@ const G_GOOGLE = '<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="t
 const temForma = id => !!(auth.currentUser && (auth.currentUser.providerData || []).some(p => p.providerId === id));
 async function entrarGoogle(btn) {
   btn.disabled = true; erroAuth('');
-  try { await setPersistence(auth, browserLocalPersistence); await signInWithPopup(auth, new GoogleAuthProvider()); }
+  try { await setPersistence(auth, browserLocalPersistence); await signInWithPopup(auth, new GoogleAuthProvider()); localStorage.setItem('adUltimaForma', 'google'); }
   catch (e) { if (!['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code)) erroAuth(msgAuth(e)); }
   finally { btn.disabled = false; }
 }
@@ -2212,34 +2240,62 @@ function formasDeEntrar() {
     ${linha(G_GOOGLE, 'Conta Google', g ? esc(g.email || 'Vinculada') : noAplicativo() ? 'Para vincular, abra o sistema pelo navegador.' : googleOk ? 'Entre com um toque, sem digitar senha.' : 'Ainda não disponível.',
       noAplicativo() ? '' : g ? '<button class="btn" data-act="desvincularGoogle">Desvincular</button>' : googleOk ? '<button class="btn" data-act="vincularGoogle">Vincular</button>' : '')}</ul></section>`;
 }
-function mostrarAuth(html) {
+function mostrarAuth(html, modo = 'forma') {
   const c = cabRecibo();
   $('#app').hidden = true;
-  const a = $('#auth'); a.hidden = false;
-  a.innerHTML = `<main class="auth-card"><header class="tl-cab"><img src="img/emblema-azul.png" alt=""><div class="tl-nome"><b>${esc(c.nome)}</b><b>${esc(c.extensao)}</b><span>Desde ${esc(c.desde)}</span></div></header>${html}</main>`;
+  const a = $('#auth'); a.hidden = false; a.className = 'auth ' + modo;
+  a.innerHTML = `<main class="auth-c"><header class="auth-m"><img src="img/emblema-azul.png" alt=""><div><b>${esc(c.nome)}</b><span>${esc(c.extensao)}, desde ${esc(c.desde)}</span></div></header>${html}</main>`;
   // No celular não abre o teclado sozinho por cima da tela
   const f = a.querySelector('input'); if (f && matchMedia('(pointer: fine)').matches) f.focus();
 }
-function telaAuth(modo = 'login') {
-  const T = { login: ['Entrar no sistema', '', 'Entrar'], criar: ['Criar conta', 'Depois de criar, um administrador libera seu acesso.', 'Criar conta'], esqueci: ['Esqueci a senha', 'Você recebe por e-mail um link para criar outra.', 'Enviar link'] }[modo];
-  const comGoogle = modo !== 'esqueci' && googleOk;
+const ultimaForma = () => localStorage.getItem('adUltimaForma') || '';
+const LEGAIS = {
+  privacidade: ['Política de privacidade', [
+    ['Para que serve', 'Este sistema guarda os dados de que a secretaria e a tesouraria da igreja precisam: ficha dos membros, cultos, eventos, dízimos, ofertas, despesas, história e patrimônio.'],
+    ['Que dados ficam guardados', 'Da sua conta: nome, e-mail e a data do último acesso. Se você entra com o Google, recebemos só o nome, o e-mail e a foto da conta, nunca a senha. Dos membros: o que a secretaria preencher na ficha.'],
+    ['Quem pode ver', 'Só pessoas liberadas pelo administrador, e cada uma vê o que o seu cargo permite. Os valores de dízimos e ofertas aparecem apenas para o administrador, o pastor e a tesouraria.'],
+    ['Onde ficam', 'No Firebase, serviço do Google. Quem ativa a pasta AD Oriximiná guarda também uma cópia no próprio aparelho.'],
+    ['Seus direitos', 'Você pode pedir para ver, corrigir ou apagar os seus dados. Fale com o pastor ou com a secretaria da igreja.'],
+  ]],
+  termos: ['Termos de uso', [
+    ['Quem pode usar', 'O sistema é para o trabalho interno da igreja. O acesso precisa ser liberado por um administrador, que também pode retirá-lo.'],
+    ['Sua conta', 'Não empreste sua senha. O que for feito com a sua conta fica registrado no seu nome.'],
+    ['Cuidado com as informações', 'Dados de membros, dízimos e ofertas são assunto reservado. Não copie nem divulgue fora do trabalho da igreja.'],
+    ['Lançamentos', 'Quem lança é responsável por conferir os valores. O recibo é um comprovante interno da tesouraria.'],
+  ]],
+};
+function telaAuth(modo = 'inicio') {
+  if (LEGAIS[modo]) {
+    const [t, partes] = LEGAIS[modo];
+    return mostrarAuth(`<h1>${t}</h1><div class="auth-legal">${partes.map(([h, p]) => `<h2>${h}</h2><p>${p}</p>`).join('')}</div><button class="btn lg auth-v" data-act="authModo" data-v="inicio">Voltar</button>`, 'legal');
+  }
+  const selo = f => (ultimaForma() === f ? '<span class="auth-selo">Último usado</span>' : '');
+  if (modo === 'inicio') {
+    mostrarAuth(`<h1 class="sr">Entrar no sistema</h1><div class="auth-op">
+      ${googleOk ? `<button type="button" class="btn lg claro" data-act="entrarGoogle">${G_GOOGLE}Continuar com o Google${selo('google')}</button>` : ''}
+      <button type="button" class="btn lg ${googleOk ? 'vidro' : 'claro'}" data-act="authModo" data-v="login">Continuar com e-mail${selo('email')}</button>
+      <button type="button" class="btn lg ${googleOk ? 'texto' : 'vidro'}" data-act="authModo" data-v="criar">Criar conta</button></div>
+      <div class="auth-err" id="authErr" role="alert"></div>
+      <p class="auth-leg"><button class="lnk" data-act="authModo" data-v="privacidade">Política de privacidade</button><button class="lnk" data-act="authModo" data-v="termos">Termos de uso</button></p>`, 'inicio');
+    // Descobriu agora que o Google está ativado (ou foi desativado): refaz a tela
+    const antes = googleOk;
+    conferirGoogle().then(ok => { if (ok !== antes && !$('#auth').hidden && $('#auth').classList.contains('inicio')) telaAuth('inicio'); });
+    return;
+  }
+  const T = { login: ['Entrar com e-mail', '', 'Entrar'], criar: ['Criar conta', 'Depois de criar, um administrador libera seu acesso.', 'Criar conta'], esqueci: ['Esqueci a senha', 'Você recebe por e-mail um link para criar outra.', 'Enviar link'] }[modo];
   mostrarAuth(`
     <h1>${T[0]}</h1>${T[1] ? `<p class="muted">${T[1]}</p>` : ''}
-    ${comGoogle ? `<button type="button" class="btn lg btn-g" data-act="entrarGoogle">${G_GOOGLE}Continuar com o Google</button><p class="auth-ou"><span>ou use seu e-mail</span></p>` : ''}
     <form data-form="${modo}" autocomplete="on">
       ${modo === 'criar' ? campo('Nome completo', inp('nome', '', 'text', 'required autocomplete="name"')) : ''}
       ${campo('E-mail', inp('email', '', 'email', 'required autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="nome@exemplo.com"'))}
-      ${modo !== 'esqueci' ? campo('Senha', pwField('senha', modo === 'criar' ? 'new-password' : 'current-password', 'required') + (modo === 'criar' ? '<span class="hint">Use 6 letras ou números, ou mais.</span>' : '')) : ''}
+      ${modo !== 'esqueci' ? campo(modo === 'criar' ? 'Senha, com 6 letras ou mais' : 'Senha', pwField('senha', modo === 'criar' ? 'new-password' : 'current-password', 'required')) : ''}
       ${modo === 'criar' ? campo('Repita a senha', pwField('senha2', 'new-password', 'required')) : ''}
       <p class="auth-caps" id="authCaps" hidden>A tecla Caps Lock está ligada.</p>
       ${modo === 'login' ? '<div class="auth-l"><label class="check"><input type="checkbox" name="lembrar" checked> Continuar conectado</label><button type="button" class="lnk" data-act="authModo" data-v="esqueci">Esqueci a senha</button></div>' : ''}
       <div class="auth-err" id="authErr" role="alert"></div>
-      <button class="btn primary lg" type="submit">${T[2]}</button>
+      <button class="btn claro lg" type="submit">${T[2]}</button>
     </form>
-    <p class="auth-pe">${modo === 'login' ? 'Ainda não tem conta? <button class="lnk" data-act="authModo" data-v="criar">Criar conta</button>' : (modo === 'esqueci' ? 'Lembrou a senha? ' : 'Já tem conta? ') + '<button class="lnk" data-act="authModo" data-v="login">Entrar</button>'}</p>`);
-  // Descobriu agora que o Google está ativado: mostra o botão, se ninguém começou a digitar
-  const antes = googleOk;
-  conferirGoogle().then(ok => { const f = $('#auth form'); if (ok !== antes && f && f.dataset.form === modo && ![...f.elements].some(x => x.type !== 'checkbox' && x.value)) telaAuth(modo); });
+    <button type="button" class="btn lg texto auth-v" data-act="authModo" data-v="${modo === 'esqueci' ? 'login' : 'inicio'}">Voltar</button>`);
 }
 function telaPendente() {
   const u = auth.currentUser; if (!u) return telaAuth();
@@ -2248,14 +2304,14 @@ function telaPendente() {
     <p>A conta ${esc(u.email)} ${usuario && usuario.ativo === false ? 'está desativada. Fale com o administrador.' : 'foi criada. Um administrador da igreja precisa liberar.'}</p>
     ${u.emailVerified ? '' : '<p>Confirme também seu e-mail pelo link que enviamos. Ele pode estar no spam.</p>'}
     <div class="auth-err" id="authErr" role="alert"></div>
-    <button class="btn primary lg" data-act="jaConfirmei">Verificar de novo</button>
+    <button class="btn claro lg" data-act="jaConfirmei">Verificar de novo</button>
     <div class="auth-links">${u.emailVerified ? '' : '<button class="lnk" data-act="reenviarVerif">Reenviar o e-mail</button>'}<button class="lnk" data-act="sair">Sair</button></div>`);
 }
 let nomeCadastro = '';
 async function entrarComo(user) {
   const ref = doc(fs, 'users', user.uid);
   let snap;
-  try { snap = await getDoc(ref); } catch (e) { mostrarAuth(`<h1>Sem conexão</h1><p>Não foi possível falar com o servidor (${esc(e.code || 'erro')}).</p><button class="btn primary lg" data-act="jaConfirmei">Tentar de novo</button><button class="btn" data-act="sair" style="margin-top:8px">Sair</button>`); return; }
+  try { snap = await getDoc(ref); } catch (e) { mostrarAuth(`<h1>Sem conexão</h1><p>Não foi possível falar com o servidor (${esc(e.code || 'erro')}).</p><button class="btn claro lg" data-act="jaConfirmei">Tentar de novo</button><button class="btn lg texto" data-act="sair">Sair</button>`); return; }
   const agora = new Date().toISOString();
   const basico = { nome: nomeCadastro || user.displayName || user.email.split('@')[0], email: user.email, ativo: true, membroId: '', criado: agora, ultimoAcesso: agora };
   if (!snap.exists()) {
@@ -2328,7 +2384,7 @@ document.addEventListener('keydown', verCaps); document.addEventListener('keyup'
 $$('[data-ic]').forEach(el => { el.innerHTML = ic(el.dataset.ic); });
 aplicarTema();
 aplicarSidebar();
-mostrarAuth(`<div class="empty">${ic('clock')}<span>Conectando…</span></div>`);
+mostrarAuth('<p class="auth-espera">Conectando…</p>', 'inicio espera');
 onAuthStateChanged(auth, user => {
   if (!user) { pararListeners(); usuario = null; db = normalizar({}); telaAuth(); return; }
   entrarComo(user);

@@ -6,7 +6,7 @@ Sistema de gestão da igreja em Curuá – PA (Tv. Ten-Cel. Josino Cardoso Monte
 - **Apps (Windows .exe e Android .apk):** aba [Releases](https://github.com/silvaelielsilva227-droid/igreja-ad-oriximina/releases/latest)
 
 ## Telas
-- **Início:** próximo culto, próximos dias, o que falta resolver e aniversários da semana
+- **Início:** próximo culto, atalhos, próximos sete dias, números da igreja, últimos cultos, caixa, eventos e aniversariantes
 - **Agenda:** cultos e eventos
 - **Membros:** cada pessoa tem uma pasta com dados, vida na igreja, contribuições, cultos e arquivos
 - **Financeiro:** resumo, entradas, despesas e relatório do mês
