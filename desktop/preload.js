@@ -1,4 +1,4 @@
-// Ponte segura: o site só enxerga estas funções, nada mais do computador.
+// Ponte segura: o sistema só enxerga estas funções, nada mais do computador.
 const { contextBridge, ipcRenderer } = require('electron');
 const chamar = (acao, ...args) => ipcRenderer.invoke('pasta', acao, ...args);
 contextBridge.exposeInMainWorld('adPasta', {

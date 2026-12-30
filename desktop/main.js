@@ -1,11 +1,19 @@
-// App para Windows: abre o sistema publicado (sempre a versão mais nova) e
+// App para Windows: leva o sistema dentro dele, conversa direto com o Firebase e
 // mantém a pasta "AD Oriximiná" com os arquivos da igreja neste computador.
-const { app, BrowserWindow, shell, ipcMain, dialog } = require('electron');
+const { app, BrowserWindow, shell, ipcMain, dialog, protocol, net } = require('electron');
 const path = require('path');
+const { pathToFileURL } = require('url');
 const fsSync = require('fs');
 const arq = require('./arquivos');
 
-const SITE = (!app.isPackaged && process.env.AD_SITE) || 'https://silvaelielsilva227-droid.github.io/igreja-ad-oriximina/';
+// O sistema vai dentro do programa (pasta "sistema"); só os dados vêm do Firebase
+const SITE = 'app://sistema/', ARQUIVOS = path.join(__dirname, 'sistema');
+protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
+function servir(req) {
+  const u = new URL(req.url), alvo = path.join(ARQUIVOS, decodeURIComponent(u.pathname === '/' ? '/index.html' : u.pathname));
+  if (u.host !== 'sistema' || !alvo.startsWith(ARQUIVOS + path.sep) || !fsSync.existsSync(alvo)) return new Response('Não encontrado', { status: 404 });
+  return net.fetch(pathToFileURL(alvo).toString());
+}
 const NOME_PASTA = 'AD Oriximiná';
 let win = null;
 
@@ -54,9 +62,6 @@ function criarJanela() {
   });
   win.once('ready-to-show', () => win.show());
   win.loadURL(SITE);
-  win.webContents.on('did-fail-load', (_e, code, _desc, url, isMainFrame) => {
-    if (isMainFrame && code !== -3 && url.startsWith(SITE)) win.loadFile(path.join(__dirname, 'offline.html'));
-  });
   // Links externos (WhatsApp, mapas, e-mail) abrem no navegador padrão
   const externo = url => { if (/^(https?|mailto|tel):/i.test(url)) shell.openExternal(url); };
   win.webContents.setWindowOpenHandler(({ url }) => { externo(url); return { action: 'deny' }; });
@@ -67,6 +72,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   app.whenReady().then(async () => {
+    protocol.handle('app', servir);
     // Todo aparelho já começa com a pasta pronta, mesmo antes do login
     for (const p of ['Membros', 'História da igreja', 'Patrimônio', 'Financeiro', 'Cultos', 'Eventos', 'Backup']) await arq.criar(raiz(), [p]).catch(() => {});
     criarJanela();

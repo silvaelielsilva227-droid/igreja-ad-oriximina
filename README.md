@@ -2,7 +2,7 @@
 
 Sistema de gestão da igreja em Curuá – PA (Tv. Ten-Cel. Josino Cardoso Monteiro – Planalto).
 
-- **Site:** https://silvaelielsilva227-droid.github.io/igreja-ad-oriximina/
+- **Uso:** só pelos aplicativos instalados; o sistema vai dentro deles e os dados ficam no Firebase
 - **Apps (Windows .exe e Android .apk):** aba [Releases](https://github.com/silvaelielsilva227-droid/igreja-ad-oriximina/releases/latest)
 
 ## Telas
@@ -20,5 +20,5 @@ celular. Cada aparelho recebe só o que o acesso da pessoa permite ver. O sistem
 nunca apaga nada da pasta.
 
 ## Tecnologia
-HTML, CSS e JavaScript puro · Firebase Authentication + Cloud Firestore · GitHub Pages ·
+HTML, CSS e JavaScript puro · Firebase Authentication + Cloud Firestore ·
 Electron (Windows) e Capacitor (Android) gerados pelo GitHub Actions.

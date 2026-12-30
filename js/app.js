@@ -2,17 +2,17 @@
    Sistema de Gestão — Igreja Assembleia de Deus · Extensão de Oriximiná
    Dados na nuvem (Firebase Auth + Cloud Firestore).
    ===================================================================== */
-import { initializeApp, deleteApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import { initializeApp, deleteApp } from './firebase/firebase-app.js';
 import {
   getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut,
   sendPasswordResetEmail, sendEmailVerification, updateProfile, setPersistence, browserLocalPersistence,
   browserSessionPersistence, reauthenticateWithCredential, EmailAuthProvider, updatePassword,
   GoogleAuthProvider, signInWithPopup, linkWithPopup, linkWithCredential, unlink,
-} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+} from './firebase/firebase-auth.js';
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, updateDoc,
   collection, onSnapshot, writeBatch, query, orderBy, limit,
-} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+} from './firebase/firebase-firestore.js';
 import { FIREBASE_CONFIG } from './firebase-config.js';
 import * as Pasta from './pasta.js?v=4.5';
 
@@ -975,7 +975,7 @@ function vConfig() {
   const corpo = {
     conta: () => `<div class="duas iguais"><form data-form="conta"><h2>Seu nome</h2>${campo('Como aparece no sistema', inp('nome', usuario.nome, 'text', 'required'))}<p class="muted">${esc(usuario.email || '')}, ${usuario.geral ? 'administrador geral' : PAPEIS[usuario.papel].nome.toLowerCase()}</p><button class="btn primary" type="submit">Salvar nome</button></form>
       ${temForma('password') ? `<form data-form="senha"><h2>Trocar a senha</h2>${campo('Senha atual', pwField('atual', 'current-password', 'required'))}${campo('Nova senha, com 6 letras ou mais', pwField('nova', 'new-password', 'required'))}${campo('Repita a nova senha', pwField('nova2', 'new-password', 'required'))}<button class="btn primary" type="submit">Trocar senha</button></form>` : `<form data-form="criarSenha"><h2>Criar uma senha</h2>${campo('Senha, com 6 letras ou mais', pwField('nova', 'new-password', 'required'))}${campo('Repita a senha', pwField('nova2', 'new-password', 'required'))}<button class="btn primary" type="submit">Criar senha</button></form>`}</div>${formasDeEntrar()}`,
-    avisos: () => `<form data-form="notif" class="estreito"><h2>Avisos de culto e evento</h2><label class="switch"><input type="checkbox" name="notifNav" ${prefs.notifNav ? 'checked' : ''}> Mostrar aviso na tela do computador</label>${perm === 'denied' ? '<p class="aviso">O navegador está bloqueando os avisos. Libere nas permissões do site.</p>' : ''}${campo('Quando avisar', sel('antecedencia', [[15, '15 minutos antes'], [30, '30 minutos antes'], [60, '1 hora antes'], [120, '2 horas antes'], [1440, '1 dia antes']], prefs.antecedencia))}<p class="muted">Os avisos aparecem enquanto o sistema está aberto.</p><div class="toolbar"><button type="submit" class="btn primary">Salvar avisos</button><button type="button" class="btn" data-act="testarNotif">Testar</button></div></form>`,
+    avisos: () => `<form data-form="notif" class="estreito"><h2>Avisos de culto e evento</h2><label class="switch"><input type="checkbox" name="notifNav" ${prefs.notifNav ? 'checked' : ''}> Mostrar aviso na tela do computador</label>${perm === 'denied' ? '<p class="aviso">Os avisos estão bloqueados neste aparelho.</p>' : ''}${campo('Quando avisar', sel('antecedencia', [[15, '15 minutos antes'], [30, '30 minutos antes'], [60, '1 hora antes'], [120, '2 horas antes'], [1440, '1 dia antes']], prefs.antecedencia))}<p class="muted">Os avisos aparecem enquanto o sistema está aberto.</p><div class="toolbar"><button type="submit" class="btn primary">Salvar avisos</button><button type="button" class="btn" data-act="testarNotif">Testar</button></div></form>`,
     aparencia: () => `<section class="estreito"><h2>Tema</h2><div class="seg-c"><button class="${prefs.tema !== 'dark' ? 'on' : ''}" data-act="tema" data-v="light">Claro</button><button class="${prefs.tema === 'dark' ? 'on' : ''}" data-act="tema" data-v="dark">Escuro</button></div><h2>Menu lateral</h2><div class="seg-c">${[['aberta', 'Aberto'], ['mini', 'Só ícones'], ['oculta', 'Escondido']].map(([v, l]) => `<button class="${prefs.sidebar === v ? 'on' : ''}" data-act="sidebarModo" data-v="${v}">${l}</button>`).join('')}</div></section>`,
   }[guia]();
   return `${cab('Configurações')}<nav class="abas">${[['conta', 'Minha conta'], ['avisos', 'Avisos'], ['aparencia', 'Aparência']].map(([k, l]) => `<button class="${guia === k ? 'on' : ''}" data-act="cfgAba" data-v="${k}">${l}</button>`).join('')}</nav>${corpo}`;
@@ -1100,7 +1100,7 @@ function desenharNotif() {
   p.innerHTML = `
     <div class="np-head"><b>Notificações</b>${notifs.length ? '<button class="btn sm" data-act="lerTodas">Marcar como lidas</button>' : ''}</div>
     <div class="np-list">${notifs.length ? notifs.map(x => `<button class="np-it ${prefs.lidas.includes(x.id) ? '' : 'unread'}" data-act="notifAbrir" data-id="${esc(x.id)}"><span class="np-ic" style="--c1:${x.c1};--c2:${x.c2}">${ic(x.ic)}</span><span><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span></button>`).join('') : vazioHtml('bell', 'Tudo em dia! Nenhuma notificação.')}</div>
-    <div class="np-foot"><span>${prefs.notifNav && perm === 'granted' ? `${ic('check')} Avisos do navegador ativos` : 'Avisos do navegador desligados'}</span><a href="#config" data-act="fecharNotif">Configurar</a></div>`;
+    <div class="np-foot"><span>${prefs.notifNav && perm === 'granted' ? `${ic('check')} Avisos na tela ativos` : 'Avisos na tela desligados'}</span><a href="#config" data-act="fecharNotif">Configurar</a></div>`;
 }
 function verificarAlertas() {
   if (!usuario) return;
@@ -1998,7 +1998,7 @@ const ACT = {
   },
   apagarTudo: () => {
     if (papel() !== 'admin') return;
-    if (confirm('Apagar membros, lançamentos, despesas, eventos e registros de culto deste navegador? Os usuários e configurações são mantidos.\n\nEsta ação não pode ser desfeita. Baixe um backup antes.')) {
+    if (confirm('Apagar membros, lançamentos, despesas, eventos e registros de culto? Os usuários e configurações são mantidos.\n\nEsta ação não pode ser desfeita. Baixe um backup antes.')) {
       db = { ...vazio(), usuarios: db.usuarios, log: db.log, historia: db.historia, patrimonio: db.patrimonio, config: db.config }; registrar('Apagou todos os dados'); salvar(); render(); toast('Dados apagados.', 'ok');
     }
   },
@@ -2035,7 +2035,7 @@ const ACT = {
   testarNotif: () => {
     toast('Assim aparecem os avisos de culto dentro do sistema.', 'info');
     if (prefs.notifNav && 'Notification' in window && Notification.permission === 'granted') { try { new Notification('Teste de aviso', { body: `${IG().nome} – ${IG().extensao}`, icon: 'img/emblema.png' }); } catch (e) { /* ignorado */ } }
-    else if ('Notification' in window && Notification.permission !== 'denied') toast('Ative "Avisos do navegador" e salve para receber pop-ups.', 'warn');
+    else if ('Notification' in window && Notification.permission !== 'denied') toast('Ative os avisos na tela e salve para receber pop-ups.', 'warn');
   },
   verSenha: (d, el) => { const i = el.parentElement.querySelector('input'); i.type = i.type === 'password' ? 'text' : 'password'; },
   abrirPaleta: () => abrirPaleta(),
@@ -2114,7 +2114,7 @@ const FORMS = {
     if (prefs.notifNav && 'Notification' in window && Notification.permission === 'default') {
       try { await Notification.requestPermission(); } catch (e) { /* ignorado */ }
     }
-    if (prefs.notifNav && (!('Notification' in window) || Notification.permission !== 'granted')) toast('O navegador não permitiu os avisos. Os avisos dentro do sistema continuam funcionando.', 'warn');
+    if (prefs.notifNav && (!('Notification' in window) || Notification.permission !== 'granted')) toast('Este aparelho não permitiu os avisos na tela. Os avisos dentro do sistema continuam funcionando.', 'warn');
     else toast('Preferências de notificação salvas.', 'ok');
     salvarPrefs(); render(); verificarAlertas();
   },
@@ -2237,8 +2237,8 @@ function formasDeEntrar() {
   const linha = (icone, nome, det, acao) => `<li>${icone}<div><b>${nome}</b><small>${det}</small></div>${acao}</li>`;
   return `<section class="formas"><h2>Formas de entrar</h2><ul>
     ${linha(ic('user'), 'E-mail e senha', s ? esc(usuario.email || '') : 'Você ainda não tem senha. Crie uma para entrar também pelos aplicativos.', '')}
-    ${linha(G_GOOGLE, 'Conta Google', g ? esc(g.email || 'Vinculada') : noAplicativo() ? 'Para vincular, abra o sistema pelo navegador.' : googleOk ? 'Entre com um toque, sem digitar senha.' : 'Ainda não disponível.',
-      noAplicativo() ? '' : g ? '<button class="btn" data-act="desvincularGoogle">Desvincular</button>' : googleOk ? '<button class="btn" data-act="vincularGoogle">Vincular</button>' : '')}</ul></section>`;
+    ${noAplicativo() ? '' : linha(G_GOOGLE, 'Conta Google', g ? esc(g.email || 'Vinculada') : googleOk ? 'Entre com um toque, sem digitar senha.' : 'Ainda não disponível.',
+      g ? '<button class="btn" data-act="desvincularGoogle">Desvincular</button>' : googleOk ? '<button class="btn" data-act="vincularGoogle">Vincular</button>' : '')}</ul></section>`;
 }
 function mostrarAuth(html, modo = 'forma') {
   const c = cabRecibo();
@@ -2389,6 +2389,6 @@ onAuthStateChanged(auth, user => {
   if (!user) { pararListeners(); usuario = null; db = normalizar({}); telaAuth(); return; }
   entrarComo(user);
 });
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if (!noAplicativo() && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 setInterval(verificarAlertas, 30000);
 setInterval(() => { if (usuario && rotaAtual === 'painel' && document.visibilityState === 'visible') agendarRender(); }, 60000);

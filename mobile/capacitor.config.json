@@ -4,9 +4,7 @@
   "webDir": "www",
   "backgroundColor": "#060914",
   "server": {
-    "url": "https://silvaelielsilva227-droid.github.io/igreja-ad-oriximina/",
-    "androidScheme": "https",
-    "errorPath": "index.html"
+    "androidScheme": "https"
   },
   "android": {
     "allowMixedContent": false

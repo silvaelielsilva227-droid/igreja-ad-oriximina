@@ -3,7 +3,9 @@
 node_modules/
 desktop/node_modules/
 desktop/dist/
+desktop/sistema/
 mobile/node_modules/
 mobile/android/
+mobile/www/
 # Regras do Firebase ficam só no computador (contêm o e-mail do administrador geral)
 firestore.rules

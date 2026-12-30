@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['desktop/**', 'mobile/**', 'img/icons/**', '.github/workflows/apps.yml']
+    paths: ['index.html', 'css/**', 'js/**', 'img/**', 'fonts/**', 'ferramentas/**', 'desktop/**', 'mobile/**', '.github/workflows/apps.yml']
 
 permissions:
   contents: write
@@ -18,9 +18,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Ícone
+      - name: Ícone, sistema e versão
         shell: bash
-        run: cp img/icons/icon-512.png desktop/icon.png
+        run: |
+          cp img/icons/icon-512.png desktop/icon.png
+          node ferramentas/empacotar.js desktop/sistema
+          cd desktop && npm version 2.0.${{ github.run_number }} --no-git-tag-version
       - name: Instalar dependências
         working-directory: desktop
         run: npm install --no-audit --no-fund
@@ -47,9 +50,14 @@ jobs:
       - name: Instalar dependências
         working-directory: mobile
         run: npm install --no-audit --no-fund
+      - name: Colocar o sistema dentro do aplicativo
+        run: node ferramentas/empacotar.js mobile/www
       - name: Criar projeto Android
         working-directory: mobile
-        run: npx cap add android
+        run: |
+          npx cap add android
+          sed -i 's/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName "1.0"/versionName "2.0.${{ github.run_number }}"/' android/app/build.gradle
+          grep version android/app/build.gradle
       - name: Ícones do app
         working-directory: mobile
         run: |
@@ -122,8 +130,8 @@ jobs:
           merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: apps-v1.${{ github.run_number }}
-          name: Apps AD Oriximiná v1.${{ github.run_number }}
+          tag_name: apps-v2.0.${{ github.run_number }}
+          name: Apps AD Oriximiná v2.0.${{ github.run_number }}
           make_latest: true
           files: saida/*
           body: |
@@ -135,4 +143,4 @@ jobs:
             A pasta **AD Oriximiná** é criada em Documentos junto com a instalação.
             No Android, desinstale a versão anterior antes de instalar esta (os dados ficam na nuvem).
 
-            Os apps abrem o sistema publicado em https://silvaelielsilva227-droid.github.io/igreja-ad-oriximina/ e precisam de internet.
+            O sistema vai dentro do aplicativo. A internet é usada para entrar e para sincronizar os dados.

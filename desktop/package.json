@@ -1,7 +1,7 @@
 {
   "name": "ad-oriximina-gestao",
   "productName": "AD Oriximina Gestao",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "description": "Sistema de gestão da Igreja Assembleia de Deus – Extensão de Oriximiná",
   "author": "AD Extensao de Oriximina",
   "main": "main.js",
@@ -23,7 +23,7 @@
       "main.js",
       "preload.js",
       "arquivos.js",
-      "offline.html",
+      "sistema/**",
       "icon.png"
     ],
     "win": {
