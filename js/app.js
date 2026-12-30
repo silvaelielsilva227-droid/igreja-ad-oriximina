@@ -13,7 +13,7 @@ import {
   collection, onSnapshot, writeBatch, query, orderBy, limit,
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { FIREBASE_CONFIG } from './firebase-config.js';
-import * as Pasta from './pasta.js?v=4.1';
+import * as Pasta from './pasta.js?v=4.5';
 
 const fbApp = initializeApp(FIREBASE_CONFIG);
 const auth = getAuth(fbApp);
@@ -50,8 +50,8 @@ const TIPOS_CULTO = {
   circulo:     { nome: 'Círculo de Oração',        curto: 'Círculo de Oração', cor: '#7d6a1f', cor2: '#7d6a1f', ic: 'sunrise' },
 };
 
-const TIPOS_ENTRADA = ['Dízimo', 'Oferta', 'Oferta Missionária', 'Voto', 'Campanha', 'Outros'];
-const COR_ENTRADA = { 'Dízimo': '#8b5cf6', 'Oferta': '#06b6d4', 'Oferta Missionária': '#10b981', 'Voto': '#f59e0b', 'Campanha': '#ec4899', 'Outros': '#64748b' };
+const TIPOS_ENTRADA = ['Dízimo', 'Oferta Especial', 'Oferta Evangelização', 'Doação', 'Voto', 'Oferta', 'Oferta Missionária', 'Campanha', 'Outros'];
+const COR_ENTRADA = { 'Dízimo': '#1b4f8a', 'Oferta Especial': '#2f7d6b', 'Oferta Evangelização': '#6b5a9e', 'Doação': '#b06a24', 'Voto': '#a8487c', 'Oferta': '#2f6ea8', 'Oferta Missionária': '#7d6a1f', 'Campanha': '#9c2f3f', 'Outros': '#64748b' };
 const FORMAS = ['Dinheiro', 'PIX', 'Cartão', 'Transferência'];
 const COR_FORMA = { 'Dinheiro': '#10b981', 'PIX': '#06b6d4', 'Cartão': '#8b5cf6', 'Transferência': '#f59e0b' };
 const CAT_DESPESA = ['Energia', 'Água', 'Aluguel', 'Manutenção', 'Limpeza', 'Material', 'Missões', 'Ação Social', 'Eventos', 'Ajuda de custo', 'Outros'];
@@ -77,10 +77,10 @@ const PAPEIS = {
 };
 const ACESSO = {
   admin: '*',
-  pastor: ['painel', 'cultos', 'financeiro', 'entradas', 'despesas', 'relatorios', 'membros', 'eventos', 'igreja', 'historia', 'patrimonio', 'arquivos', 'config'],
-  tesoureiro: ['painel', 'cultos', 'financeiro', 'entradas', 'despesas', 'relatorios', 'eventos', 'igreja', 'historia', 'patrimonio', 'arquivos', 'config'],
-  secretario: ['painel', 'cultos', 'membros', 'eventos', 'igreja', 'historia', 'patrimonio', 'arquivos', 'config'],
-  leitor: ['painel', 'cultos', 'eventos', 'igreja', 'historia', 'arquivos', 'config'],
+  pastor: ['painel', 'cultos', 'financeiro', 'entradas', 'ofertas', 'despesas', 'relatorios', 'membros', 'eventos', 'igreja', 'historia', 'biografia', 'patrimonio', 'arquivos', 'config'],
+  tesoureiro: ['painel', 'cultos', 'financeiro', 'entradas', 'ofertas', 'despesas', 'relatorios', 'eventos', 'igreja', 'historia', 'biografia', 'patrimonio', 'arquivos', 'config'],
+  secretario: ['painel', 'cultos', 'membros', 'eventos', 'igreja', 'historia', 'biografia', 'patrimonio', 'arquivos', 'config'],
+  leitor: ['painel', 'cultos', 'eventos', 'igreja', 'historia', 'biografia', 'arquivos', 'config'],
   pendente: [],
 };
 const EDITA = { admin: '*', pastor: ['membros', 'eventos', 'cultos'], tesoureiro: ['financeiro', 'despesas', 'cultos'], secretario: ['membros', 'eventos', 'cultos'], leitor: [], pendente: [] };
@@ -311,7 +311,8 @@ function tipoDomingoNoite(date) {
     : ['senhoras', 'senhores', 'celebracao', 'ceia'];
   return seq[n - 1] || 'celebracao';
 }
-function cultosDoDia(date) {
+const cultosDoDia = date => programadosDoDia(date).map(ajustar);
+function programadosDoDia(date) {
   const ds = iso(date), out = [];
   const add = (tipo, inicio, fim) => out.push({ key: `${ds}_${tipo}_${inicio.replace(':', '')}`, data: ds, tipo, inicio, fim, ...TIPOS_CULTO[tipo] });
   switch (date.getDay()) {
@@ -329,7 +330,7 @@ const inicioDoCulto = c => horaEm(c.data, c.inicio);
 const fimDoCulto = c => horaEm(c.data, c.fim);
 function proximosCultos(n) {
   const agora = new Date(), out = [], d = hoje();
-  for (let i = 0; i < 45 && out.length < n; i++) { for (const c of cultosDoDia(new Date(d))) if (fimDoCulto(c) > agora) out.push(c); d.setDate(d.getDate() + 1); }
+  for (let i = 0; i < 45 && out.length < n; i++) { for (const c of cultosValidos(new Date(d))) if (fimDoCulto(c) > agora) out.push(c); d.setDate(d.getDate() + 1); }
   return out.slice(0, n);
 }
 const nomeCulto = key => { const c = cultoPorKey(key); return c ? c.nome : ''; };
@@ -373,13 +374,15 @@ function abrirModal({ titulo, corpo, rodape, aoSalvar, aoAbrir, acoes, largo }) 
   $('#modalBody').innerHTML = corpo;
   $('#modalFoot').innerHTML = rodape ?? `<button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn primary">${ic('check')} Salvar</button>`;
   modal.style.width = largo ? 'min(820px, calc(100vw - 24px))' : '';
+  prepararListas(mForm);
   mCtx = { aoSalvar, acoes: acoes || {} };
   if (!modal.open) modal.showModal();
   $('#modalBody').scrollTop = 0;
   if (aoAbrir) aoAbrir(mForm);
 }
 function fecharModal() { if (modal.open) modal.close(); }
-modal.addEventListener('close', () => { mCtx = null; });
+// O aviso de fechamento chega atrasado: se outra janela já abriu, não apaga a dela
+modal.addEventListener('close', () => { if (!modal.open) mCtx = null; });
 modal.addEventListener('click', e => { if (e.target === modal) fecharModal(); });
 mForm.addEventListener('submit', async e => {
   e.preventDefault();
@@ -473,7 +476,8 @@ const niceMax = v => { if (v <= 0) return 1; const p = 10 ** Math.floor(Math.log
 
 /* ---------- Cartão de culto ---------- */
 function statusCulto(c) {
-  const agora = new Date(), ini = inicioDoCulto(c), fim = fimDoCulto(c), reg = db.cultos[c.key];
+  const agora = new Date(), ini = inicioDoCulto(c), fim = fimDoCulto(c), reg = temRegistro(db.cultos[c.key]);
+  if (c.cancelado) return ['cancel', 'Não vai ter'];
   if (agora >= ini && agora < fim) return ['live', 'Ao vivo'];
   if (agora >= fim) return reg ? ['done', 'Realizado'] : ['miss', 'Sem registro'];
   if (c.data === iso(hoje())) return ['today', `Hoje · ${relativo(ini)}`];
@@ -528,13 +532,13 @@ function vPainel() {
 function vCultos() {
   const y = ui.y, m = ui.m, hIso = iso(hoje()), modo = prefs.agenda === 'lista' ? 'lista' : 'cal';
   const evs = {}; db.eventos.forEach(e => { (evs[e.data] = evs[e.data] || []).push(e); });
-  const lista = cultosDoMes(y, m).map(c => { const r = db.cultos[c.key], [st, tx] = statusCulto(c); return `<tr class="clic" data-act="abrirCulto" data-key="${c.key}"><td><b>${fmtDM(c.data)}</b> <span class="muted">${DIAS_C[parse(c.data).getDay()]}, ${c.inicio}</span></td><td>${pill(c.nome, c.cor)}</td><td class="opc">${esc((r && r.pregador) || '')}</td><td class="num opc">${r && r.presentes !== '' ? r.presentes : ''}</td><td class="muted ${st === 'miss' ? 'falta' : ''}">${esc(tx)}</td></tr>`; }).join('');
+  const lista = cultosDoMes(y, m).map(c => { const r = db.cultos[c.key], [st, tx] = statusCulto(c); return `<tr class="clic ${c.cancelado ? 'cancelado' : ''}" data-act="abrirCulto" data-key="${c.key}"><td><b>${fmtDM(c.data)}</b> <span class="muted">${DIAS_C[parse(c.data).getDay()]}, ${c.inicio}</span></td><td>${pill(c.nome, c.cor)}</td><td class="opc">${esc((r && r.pregador) || '')}</td><td class="num opc">${(r && r.presentes) || ''}</td><td class="muted ${st === 'miss' ? 'falta' : ''}">${esc(tx)}</td></tr>`; }).join('');
   const tabela = `<div class="table-wrap"><table><thead><tr><th>Data</th><th>Culto</th><th class="opc">Pregador</th><th class="num opc">Presentes</th><th>Situação</th></tr></thead><tbody>${lista}</tbody></table></div>`;
   let cells = DIAS_C.map(d => `<div class="dow">${d}</div>`).join('');
   const ini = new Date(y, m, 1 - new Date(y, m, 1).getDay()), ult = new Date(y, m + 1, 0), fim = new Date(y, m + 1, 6 - ult.getDay());
   for (let d = new Date(ini); d <= fim; d.setDate(d.getDate() + 1)) {
     const ds = iso(d);
-    cells += `<div class="day ${d.getMonth() !== m ? 'out' : ''} ${ds === hIso ? 'is-today' : ''}"><span class="n">${d.getDate()}</span>${cultosDoDia(new Date(d)).map(c => `<button class="ev-chip" style="--c:${c.cor}" data-act="abrirCulto" data-key="${c.key}" data-tip="${esc(c.nome)}, ${c.inicio} às ${c.fim}">${c.inicio} ${esc(c.curto)}</button>`).join('')}${(evs[ds] || []).map(e => `<button class="ev-chip evt" data-act="editarEvento" data-id="${e.id}" data-tip="${esc(e.titulo)}">${esc(e.inicio || '')} ${esc(e.titulo)}</button>`).join('')}</div>`;
+    cells += `<div class="day ${d.getMonth() !== m ? 'out' : ''} ${ds === hIso ? 'is-today' : ''}"><span class="n">${d.getDate()}</span>${cultosDoDia(new Date(d)).map(c => `<button class="ev-chip ${c.cancelado ? 'cancelado' : ''}" style="--c:${c.cor}" data-act="abrirCulto" data-key="${c.key}" data-tip="${esc(c.nome)}, ${c.cancelado ? `não vai ter${c.motivo ? `: ${esc(c.motivo)}` : ''}` : `${c.inicio} às ${c.fim}`}">${c.inicio} ${esc(c.curto)}</button>`).join('')}${(evs[ds] || []).map(e => `<button class="ev-chip evt" data-act="editarEvento" data-id="${e.id}" data-tip="${esc(e.titulo)}">${esc(e.inicio || '')} ${esc(e.titulo)}</button>`).join('')}</div>`;
   }
   return `
   ${cab('Agenda', edita('eventos') ? `<button class="btn primary" data-act="novoEvento">Novo evento</button>` : '', 'agenda')}
@@ -547,12 +551,21 @@ function abrirCulto(key) {
   const r = db.cultos[key] || {}, d = parse(c.data), ro = !edita('cultos');
   const pregadores = db.membros.filter(mb => OBREIROS.includes(mb.cargo)).map(mb => mb.nome);
   const ents = db.entradas.filter(e => e.cultoKey === key);
-  const fin = pode('financeiro') ? `<div><div class="sec-t">${ic('wallet')} Dízimos e ofertas deste culto</div>${ents.length ? `<div class="table-wrap"><table><thead><tr><th>Tipo</th><th>Nome</th><th class="num">Valor</th></tr></thead><tbody>${ents.map(e => `<tr><td>${pill(e.tipo, COR_ENTRADA[e.tipo] || '#64748b')}</td><td>${esc(e.nome || '—')}</td><td class="num">${brl(e.valor)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="2">Total arrecadado</td><td class="num">${brl(soma(ents))}</td></tr></tfoot></table></div>` : '<p class="muted">Nenhum lançamento vinculado a este culto.</p>'}</div>` : '';
+  const fin = pode('financeiro') ? `<div><div class="sec-t">${ic('wallet')} Dízimos e ofertas deste culto</div>${ents.length ? `<div class="table-wrap"><table><thead><tr><th>Tipo</th><th>Nome</th><th class="num">Valor</th></tr></thead><tbody>${ents.map(e => `<tr><td>${pill(rotuloTipo(e.tipo), COR_ENTRADA[e.tipo] || '#64748b')}</td><td>${esc(e.nome || '—')}</td><td class="num">${brl(e.valor)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="2">Total arrecadado</td><td class="num">${brl(soma(ents))}</td></tr></tfoot></table></div>` : '<p class="muted">Nenhum lançamento vinculado a este culto.</p>'}</div>` : '';
   const [st, stTxt] = statusCulto(c);
+  const mudar = ro ? '' : '<button type="button" class="btn sm" data-mact="mudar">Mudar ou cancelar</button>';
+  if (c.cancelado) {
+    return abrirModal({
+      titulo: 'Culto',
+      corpo: `<div class="culto-head" style="--c1:${c.cor}"><div><b>${esc(c.nome)}</b><small>${DIAS[d.getDay()]}, ${fmtData(c.data)}</small></div></div><div class="aviso"><b>Não vai ter culto neste dia</b>${c.motivo ? `<p>${esc(c.motivo)}</p>` : ''}</div>`,
+      rodape: `${ro ? '' : '<button type="button" class="btn" data-mact="mudar">Mudar</button>'}<span class="sp"></span><button type="button" class="btn primary" data-close>Fechar</button>`,
+      acoes: { mudar: () => abrirAjuste(key) },
+    });
+  }
   abrirModal({
     titulo: 'Culto',
     corpo: `
-      <div class="culto-head" style="--c1:${c.cor};--c2:${c.cor2}"><span class="cc-ic">${ic(c.ic)}</span><div style="flex:1"><b>${esc(c.nome)}</b><small>${DIAS[d.getDay()]}, ${fmtData(c.data)} · ${c.inicio} às ${c.fim}</small></div><span class="cc-st ${st === 'today' ? '' : st}">${esc(stTxt)}</span></div>
+      <div class="culto-head" style="--c1:${c.cor};--c2:${c.cor2}"><span class="cc-ic">${ic(c.ic)}</span><div style="flex:1"><b>${esc(c.nome)}</b><small>${DIAS[d.getDay()]}, ${fmtData(c.data)} · ${c.inicio} às ${c.fim}</small></div><span class="cc-st ${st === 'today' ? '' : st}">${esc(stTxt)}</span>${mudar}</div>
       <fieldset class="fs" ${ro ? 'disabled' : ''}><div class="form-grid">
         ${campo('Dirigente', inp('dirigente', r.dirigente, 'text', 'list="lstPreg"'))}
         ${campo('Pregador / Preletor', inp('pregador', r.pregador, 'text', 'list="lstPreg"'))}
@@ -564,20 +577,22 @@ function abrirCulto(key) {
       <datalist id="lstPreg">${pregadores.map(p => `<option value="${esc(p)}">`).join('')}</datalist>
       ${fin}`,
     rodape: ro ? `<button type="button" class="btn" data-close>Fechar</button>` : `
-      ${db.cultos[key] ? `<button type="button" class="btn danger" data-mact="limpar">${ic('trash')} Limpar</button>` : ''}
-      ${edita('financeiro') ? `<button type="button" class="btn" data-mact="lancar">${ic('plus')} Lançar oferta/dízimo</button>` : ''}
+      ${temRegistro(db.cultos[key]) ? `<button type="button" class="btn danger" data-mact="limpar">${ic('trash')} Limpar</button>` : ''}
+      ${edita('financeiro') ? `<button type="button" class="btn" data-mact="lancar">Oferta deste culto</button>` : ''}
       <span class="sp"></span><button type="button" class="btn" data-close>Fechar</button>
       <button type="submit" class="btn primary">${ic('check')} Salvar registro</button>`,
     aoSalvar: dados => { salvarCulto(key, dados); registrar('Registrou culto', `${c.nome} ${fmtDM(c.data)}`); salvar(); toast('Registro do culto salvo.', 'ok'); render(); },
     acoes: {
-      lancar: dados => { salvarCulto(key, dados, true); salvar(); abrirEntrada(null, { data: c.data, cultoKey: key, tipo: 'Oferta' }); },
-      limpar: () => { if (confirm('Apagar o registro deste culto?')) { delete db.cultos[key]; registrar('Limpou registro de culto', `${c.nome} ${fmtDM(c.data)}`); salvar(); fecharModal(); render(); toast('Registro removido.', 'ok'); } },
+      mudar: dados => { salvarCulto(key, dados, true); salvar(); abrirAjuste(key); },
+      lancar: dados => { salvarCulto(key, dados, true); salvar(); abrirOferta(key); },
+      limpar: () => { if (confirm('Apagar o registro deste culto?')) { const aj = ajustesDe(db.cultos[key]); if (Object.keys(aj).length) db.cultos[key] = aj; else delete db.cultos[key]; registrar('Limpou registro de culto', `${c.nome} ${fmtDM(c.data)}`); salvar(); fecharModal(); render(); toast('Registro removido.', 'ok'); } },
     },
   });
 }
 function salvarCulto(key, d, silencioso) {
   const reg = { dirigente: (d.dirigente || '').trim(), pregador: (d.pregador || '').trim(), tema: (d.tema || '').trim(), presentes: d.presentes === '' || d.presentes == null ? '' : Number(d.presentes), visitantes: d.visitantes === '' || d.visitantes == null ? '' : Number(d.visitantes), obs: (d.obs || '').trim() };
-  if (Object.values(reg).some(v => v !== '')) db.cultos[key] = reg; else if (!silencioso) delete db.cultos[key];
+  const aj = ajustesDe(db.cultos[key]);
+  if (temRegistro(reg) || Object.keys(aj).length) db.cultos[key] = { ...reg, ...aj }; else if (!silencioso) delete db.cultos[key];
 }
 
 /* =====================================================================
@@ -586,7 +601,7 @@ function salvarCulto(key, d, silencioso) {
 function vFinanceiro() {
   const y = ui.y, m = ui.m, r = resumoMes(y, m);
   const doze = mesesAtras(12, y, m).map(x => { const k = resumoMes(x.y, x.m); return { l: MESES_C[x.m], e: k.tot, s: k.des }; });
-  const tipo = TIPOS_ENTRADA.map(t => [t, soma(r.e.filter(e => e.tipo === t))]).filter(p => p[1] > 0).sort((a, b) => b[1] - a[1]);
+  const tipo = TIPOS_ENTRADA.map(t => [rotuloTipo(t), soma(r.e.filter(e => e.tipo === t))]).filter(p => p[1] > 0).sort((a, b) => b[1] - a[1]);
   const cat = CAT_DESPESA.map(c => [c, soma(r.d.filter(d => d.categoria === c))]).filter(p => p[1] > 0).sort((a, b) => b[1] - a[1]);
   const meta = Number(db.config.meta) || 0;
   return `
@@ -598,69 +613,78 @@ function vFinanceiro() {
 }
 function tabEntradas() {
   const q = norm(ui.f.busca), ed = edita('financeiro');
-  const rows = noMes(db.entradas, ui.y, ui.m).filter(e => (!ui.f.tipo || e.tipo === ui.f.tipo) && (!q || norm(e.nome).includes(q))).sort((a, b) => b.data.localeCompare(a.data));
-  if (!rows.length) return vazioHtml('wallet', ui.f.tipo || q ? 'Nenhum lançamento com esse filtro.' : `Nenhuma entrada em ${MESES[ui.m].toLowerCase()} de ${ui.y}.`);
+  const linhas = noMes(db.entradas, ui.y, ui.m).filter(e => !ehOferta(e) && (!ui.f.tipo || e.tipo === ui.f.tipo) && (!q || norm(`${e.nome} ${e.numero || ''}`).includes(q)));
+  if (!linhas.length) return vazioHtml('wallet', ui.f.tipo || q ? 'Nenhum recibo com esse filtro.' : `Nenhum recibo em ${MESES[ui.m].toLowerCase()} de ${ui.y}.`);
+  const grupos = new Map(); linhas.forEach(e => { const k = e.recibo || e.id; grupos.set(k, [...(grupos.get(k) || []), e]); });
+  const rows = [...grupos.values()].sort((a, b) => b[0].data.localeCompare(a[0].data) || (b[0].numero || 0) - (a[0].numero || 0));
   return `<div class="table-wrap"><table>
-    <thead><tr><th>Data</th><th>Nome</th><th>Tipo</th><th class="opc">Culto</th><th class="opc">Forma</th><th class="num">Valor</th><th><span class="sr">Ações</span></th></tr></thead>
-    <tbody>${rows.map(e => `<tr><td>${fmtDM(e.data)}</td><td>${e.membroId && pode('membros') ? `<a href="#membro/${e.membroId}">${esc(e.nome)}</a>` : esc(e.nome || 'Anônimo')}</td><td>${esc(e.tipo)}</td><td class="opc muted">${esc((cultoPorKey(e.cultoKey) || {}).curto || '')}</td><td class="opc muted">${esc(e.forma)}</td><td class="num"><b>${brl(e.valor)}</b></td>
-      <td class="actions"><button class="btn ico" data-act="recibo" data-id="${e.id}" data-tip="Imprimir recibo" aria-label="Imprimir recibo">${ic('printer')}</button>${ed ? `<button class="btn ico" data-act="editarEntrada" data-id="${e.id}" data-tip="Editar" aria-label="Editar">${ic('edit')}</button><button class="btn ico" data-act="excluirEntrada" data-id="${e.id}" data-tip="Excluir" aria-label="Excluir">${ic('trash')}</button>` : ''}</td></tr>`).join('')}</tbody>
-    <tfoot><tr><td colspan="3">Total</td><td class="opc"></td><td class="opc"></td><td class="num">${brl(soma(rows))}</td><td></td></tr></tfoot></table></div>`;
+    <thead><tr><th class="opc">Recibo</th><th>Data</th><th>Recebido de</th><th class="opc">Referente a</th><th class="opc">Forma</th><th class="num">Valor</th><th><span class="sr">Ações</span></th></tr></thead>
+    <tbody>${rows.map(g => { const e = g[0]; return `<tr><td class="opc muted">${e.numero ? numRecibo(e.numero) : ''}</td><td>${fmtDM(e.data)}</td><td>${e.membroId && pode('membros') ? `<a href="#membro/${e.membroId}">${esc(e.nome)}</a>` : esc(e.nome || 'Anônimo')}<small class="so-cel">${g.map(x => esc(rotuloTipo(x.tipo))).join(', ')}</small></td><td class="opc">${g.map(x => esc(rotuloTipo(x.tipo))).join(', ')}</td><td class="opc muted">${esc(e.forma)}</td><td class="num"><b>${brl(soma(g))}</b></td>
+      <td class="actions"><button class="btn ico" data-act="recibo" data-id="${e.id}" data-tip="Imprimir recibo" aria-label="Imprimir recibo">${ic('printer')}</button>${ed ? `<button class="btn ico" data-act="editarEntrada" data-id="${e.id}" data-tip="Editar" aria-label="Editar">${ic('edit')}</button><button class="btn ico" data-act="excluirEntrada" data-id="${e.id}" data-tip="Excluir" aria-label="Excluir">${ic('trash')}</button>` : ''}</td></tr>`; }).join('')}</tbody>
+    <tfoot><tr><td class="opc"></td><td colspan="2">${rows.length === 1 ? '1 recibo' : `${rows.length} recibos`}</td><td class="opc"></td><td class="opc"></td><td class="num">${brl(soma(linhas))}</td><td></td></tr></tfoot></table></div>`;
 }
 function opcoesCultos(ds, selecionado) {
-  const lista = ds ? cultosDoDia(parse(ds)) : [];
+  const lista = ds ? cultosDoDia(parse(ds)).filter(c => !c.cancelado || c.key === selecionado) : [];
   return `<option value="">— Sem vínculo com culto —</option>` + lista.map(c => `<option value="${c.key}" ${c.key === selecionado ? 'selected' : ''}>${esc(c.nome)} (${c.inicio})</option>`).join('');
 }
 function abrirEntrada(id, pre = {}) {
   if (!edita('financeiro')) return;
-  const e = id ? db.entradas.find(x => x.id === id) : { data: iso(hoje()), tipo: 'Dízimo', forma: 'Dinheiro', ...pre };
+  const e = id ? db.entradas.find(x => x.id === id) : { data: iso(hoje()), forma: 'Dinheiro', ...pre };
   if (!e) return;
-  const membros = db.membros.filter(mb => mb.ativo !== false || mb.id === e.membroId).sort((a, b) => a.nome.localeCompare(b.nome));
+  const grupo = id ? doRecibo(e) : [], numero = e.numero || proximoRecibo();
+  const de = t => grupo.find(x => x.tipo === t) || {};
+  // Nomes repetidos ganham o telefone ao lado, para o dízimo ir para a pessoa certa
+  const conta = {}; db.membros.forEach(m => { conta[m.nome] = (conta[m.nome] || 0) + 1; });
+  const opcoes = new Map(db.membros.filter(m => m.ativo !== false || m.id === e.membroId).sort((a, b) => a.nome.localeCompare(b.nome)).map(m => [conta[m.nome] > 1 ? `${m.nome} (${m.telefone || m.cargo || m.id})` : m.nome, m.id]));
+  const nomeAtual = ([...opcoes].find(([, i]) => i === e.membroId) || [e.nome || ''])[0];
+  const linha = ([t, r]) => { const l = de(t); return `<div class="tl"><label class="tl-r" for="v_${t}">${r}</label><input name="obs_${t}" value="${esc(l.obs || '')}" aria-label="Detalhe de ${r}" autocomplete="off"><span class="tl-v"><span>R$</span><input id="v_${t}" name="val_${t}" value="${l.valor ? dinheiroBR(l.valor) : ''}" inputmode="decimal" autocomplete="off" data-valor></span></div>`; };
   abrirModal({
-    titulo: id ? 'Editar lançamento' : 'Novo lançamento de entrada',
-    corpo: `<div class="form-grid">
-      ${campo('Data *', inp('data', e.data, 'date', 'required'))}
-      ${campo('Tipo *', sel('tipo', TIPOS_ENTRADA, e.tipo))}
-      ${campo('Membro', sel('membroId', [['', '— Não membro / anônimo —'], ...membros.map(mb => [mb.id, mb.nome])], e.membroId))}
-      ${campo('Nome (se não for membro)', inp('nomeLivre', e.membroId ? '' : (e.nome || ''), 'text', 'placeholder="Ex.: Visitante, Anônimo…"'))}
-      ${campo('Valor (R$) *', inp('valor', e.valor ?? '', 'number', 'required min="0.01" step="0.01" inputmode="decimal" placeholder="0,00"'))}
-      ${campo('Forma de pagamento', sel('forma', FORMAS, e.forma))}
-      ${campo('Culto', `<select name="cultoKey">${opcoesCultos(e.data, e.cultoKey)}</select>`, 'full')}
-      ${campo('Observação', inp('obs', e.obs || ''), 'full')}
+    titulo: id ? `Recibo nº ${numRecibo(numero)}` : 'Novo recibo',
+    largo: true,
+    corpo: `<div class="talao">
+      ${cabTela('TESOURARIA GERAL', 'Nº ' + numRecibo(numero))}
+      <div class="tl tl-de"><label class="tl-r" for="r_nome">Recebi de</label><input id="r_nome" name="nome" value="${esc(nomeAtual)}" list="lstRecibo" autocomplete="off" placeholder="Nome do membro ou visitante"><datalist id="lstRecibo">${[...opcoes.keys()].map(n => `<option value="${esc(n)}">`).join('')}</datalist></div>
+      <p class="tl-ref">Referente a sua contribuição de:</p>
+      ${LINHAS_RECIBO.map(linha).join('')}
+      ${OUTRAS_LINHAS.filter(([t]) => de(t).id).map(linha).join('')}
+      <div class="tl-total"><span>Total</span><output id="r_total">R$ 0,00</output></div>
+      <div class="tl-pe">${campo('Data', inp('data', e.data, 'date', 'required'))}${campo('Forma de pagamento', sel('forma', FORMAS, e.forma))}${campo('Culto', `<select name="cultoKey">${opcoesCultos(e.data, e.cultoKey)}</select>`)}${campo('Arrecadador', inp('arrecadador', e.arrecadador || usuario.nome))}</div>
     </div>`,
+    rodape: '<button type="button" class="btn" data-close>Cancelar</button><span class="sp"></span><button type="button" class="btn" data-mact="imprimir">Salvar e imprimir</button><button type="submit" class="btn primary">Salvar recibo</button>',
+    acoes: { imprimir: () => { mForm.dataset.imprimir = '1'; mForm.requestSubmit(); } },
     aoAbrir: f => {
+      delete f.dataset.imprimir;
+      const somar = () => { $('#r_total').textContent = brl($$('[data-valor]', f).reduce((s, i) => s + (lerValor(i.value) || 0), 0)); };
+      $$('[data-valor]', f).forEach(i => {
+        i.addEventListener('input', () => { i.removeAttribute('aria-invalid'); somar(); });
+        i.addEventListener('blur', () => { const v = lerValor(i.value); if (v) i.value = dinheiroBR(v); });
+      });
       f.data.addEventListener('change', () => { f.cultoKey.innerHTML = opcoesCultos(f.data.value, ''); });
-      f.membroId.addEventListener('change', () => { if (f.membroId.value) f.nomeLivre.value = ''; });
-      if (!id && !e.cultoKey && e.data) { const cs = cultosDoDia(parse(e.data)); if (cs.length) f.cultoKey.value = cs[cs.length - 1].key; }
-      f.valor.focus();
+      if (!id && !e.cultoKey) { const cs = cultosValidos(parse(e.data)); if (cs.length) f.cultoKey.value = cs[cs.length - 1].key; }
+      somar();
+      if (!id) f.nome.focus();
     },
-    aoSalvar: d => {
-      const valor = Number(d.valor);
-      if (!(valor > 0)) { toast('Informe um valor maior que zero.', 'warn'); return false; }
-      const mb = db.membros.find(x => x.id === d.membroId);
-      const reg = { id: id || uid(), data: d.data, tipo: d.tipo, membroId: d.membroId || '', nome: mb ? mb.nome : (d.nomeLivre.trim() || 'Anônimo'), valor: Math.round(valor * 100) / 100, forma: d.forma, cultoKey: d.cultoKey || '', obs: d.obs.trim() };
-      if (id) db.entradas[db.entradas.findIndex(x => x.id === id)] = reg; else db.entradas.push(reg);
-      registrar(id ? 'Editou lançamento' : 'Lançou entrada', `${reg.tipo} ${brl(reg.valor)} · ${reg.nome}`);
-      salvar(); toast(id ? 'Lançamento atualizado.' : `${reg.tipo} de ${brl(reg.valor)} lançado.`, 'ok');
-      if (rotaAtual === 'entradas') { const [yy, mm] = reg.data.split('-').map(Number); ui.y = yy; ui.m = mm - 1; }
+    aoSalvar: f => {
+      const imprimir = mForm.dataset.imprimir === '1'; delete mForm.dataset.imprimir;
+      const linhas = [...LINHAS_RECIBO, ...OUTRAS_LINHAS].map(([t]) => ({ t, txt: String(f['val_' + t] || '').trim(), obs: String(f['obs_' + t] || '').trim() }));
+      const ruim = linhas.find(l => l.txt && !(lerValor(l.txt) > 0));
+      if (ruim) { const i = mForm.elements['val_' + ruim.t]; i.setAttribute('aria-invalid', 'true'); i.focus(); toast(`O valor de ${rotuloTipo(ruim.t)} não é um número.`, 'warn'); return false; }
+      const cheias = linhas.filter(l => l.txt);
+      if (!cheias.length) { toast('Preencha pelo menos um valor.', 'warn'); mForm.elements.val_Dízimo.focus(); return false; }
+      const digitado = f.nome.trim(), membroId = opcoes.get(digitado) || '', mb = db.membros.find(x => x.id === membroId);
+      const recibo = e.recibo || uid(), nome = mb ? mb.nome : digitado || 'Anônimo';
+      const novas = cheias.map(l => ({ id: de(l.t).id || uid(), recibo, numero, data: f.data, tipo: l.t, membroId, nome, valor: lerValor(l.txt), forma: f.forma, cultoKey: f.cultoKey || '', obs: l.obs, arrecadador: f.arrecadador.trim() }));
+      const antigos = new Set(grupo.map(x => x.id));
+      db.entradas = [...db.entradas.filter(x => !antigos.has(x.id)), ...novas];
+      registrar(id ? 'Editou recibo' : 'Lançou recibo', `nº ${numRecibo(numero)}, ${nome}, ${brl(soma(novas))}`);
+      salvar(); toast(`Recibo nº ${numRecibo(numero)} salvo: ${brl(soma(novas))}.`, 'ok');
+      if (rotaAtual === 'entradas') { const [yy, mm] = f.data.split('-').map(Number); ui.y = yy; ui.m = mm - 1; }
       render();
+      if (imprimir) imprimirRecibo(novas[0].id);
     },
   });
 }
-function recibo(id) {
-  const e = db.entradas.find(x => x.id === id); if (!e) return;
-  const g = IG(), logo = new URL('img/logo.png', location.href).href;
-  imprimirHtml(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Recibo</title>
-  <style>body{font-family:Segoe UI,Arial,sans-serif;margin:30px;color:#111}.r{border:2px solid #111;border-radius:12px;padding:26px;max-width:640px;margin:auto}
-  .h{display:flex;gap:16px;align-items:center;border-bottom:1px solid #999;padding-bottom:12px}.h img{width:90px}.h b{font-size:18px}
-  .v{font-size:28px;font-weight:800;margin:18px 0}.a{margin-top:56px;text-align:center}.a div{border-top:1px solid #111;width:280px;margin:0 auto;padding-top:4px}small{color:#555}</style></head>
-  <body><div class="r"><div class="h"><img src="${logo}" alt=""><div><b>${esc(g.nome)}</b><br>${esc(g.extensao)} · Desde ${esc(g.desde)}<br><small>${esc(enderecoCompleto())}</small></div></div>
-  <h2 style="text-align:center;letter-spacing:.1em">RECIBO DE ${esc(e.tipo.toUpperCase())}</h2>
-  <div class="v">${brl(e.valor)}</div>
-  <p>Recebemos de <b>${esc(e.nome || 'Anônimo')}</b> a importância de <b>${brl(e.valor)}</b>, referente a <b>${esc(e.tipo)}</b>${e.cultoKey ? ` no ${esc(nomeCulto(e.cultoKey))}` : ''}, em ${fmtData(e.data)}, via ${esc(e.forma)}.</p>
-  ${e.obs ? `<p><small>Obs.: ${esc(e.obs)}</small></p>` : ''}
-  <p><i>"Cada um contribua segundo propôs no seu coração; não com tristeza, ou por necessidade; porque Deus ama ao que dá com alegria." – 2 Coríntios 9:7</i></p>
-  <div class="a"><div>Tesouraria${usuario ? ' · ' + esc(usuario.nome) : ''}</div></div></div></body></html>`);
-}
+function recibo(id) { imprimirRecibo(id); }
 
 /* =====================================================================
    DESPESAS
@@ -754,7 +778,7 @@ function vPerfil(id) {
     },
     contribuicoes: () => {
       const l = db.entradas.filter(e => e.membroId === mb.id).sort((a, b) => b.data.localeCompare(a.data)), ano = String(hoje().getFullYear());
-      return l.length ? `${numeros([[`Dízimos em ${ano}`, brl(soma(l.filter(e => e.tipo === 'Dízimo' && e.data.startsWith(ano))))], ['Último lançamento', fmtData(l[0].data)]])}<div class="table-wrap"><table><thead><tr><th>Data</th><th>Tipo</th><th class="opc">Forma</th><th class="num">Valor</th></tr></thead><tbody>${l.slice(0, 60).map(e => `<tr><td>${fmtData(e.data)}</td><td>${esc(e.tipo)}</td><td class="opc">${esc(e.forma)}</td><td class="num">${brl(e.valor)}</td></tr>`).join('')}</tbody></table></div>` : vazioHtml('wallet', 'Nenhuma contribuição registrada.');
+      return l.length ? `${numeros([[`Dízimos em ${ano}`, brl(soma(l.filter(e => e.tipo === 'Dízimo' && e.data.startsWith(ano))))], ['Último lançamento', fmtData(l[0].data)]])}<div class="table-wrap"><table><thead><tr><th>Data</th><th>Tipo</th><th class="opc">Forma</th><th class="num">Valor</th></tr></thead><tbody>${l.slice(0, 60).map(e => `<tr><td>${fmtData(e.data)}</td><td>${esc(rotuloTipo(e.tipo))}</td><td class="opc">${esc(e.forma)}</td><td class="num">${brl(e.valor)}</td></tr>`).join('')}</tbody></table></div>` : vazioHtml('wallet', 'Nenhuma contribuição registrada.');
     },
     cultos: () => {
       const l = Object.entries(db.cultos).filter(([, r]) => r.pregador === mb.nome || r.dirigente === mb.nome).map(([k, r]) => [cultoPorKey(k), r]).filter(x => x[0]).sort((a, b) => b[0].data.localeCompare(a[0].data));
@@ -771,9 +795,9 @@ function vPerfil(id) {
 }
 function fichaMembro(id) {
   const mb = db.membros.find(x => x.id === id); if (!mb) return;
-  const g = IG(), logo = new URL('img/logo.png', location.href).href, l = (r, v) => `<tr><th>${r}</th><td>${esc(v || '—')}</td></tr>`;
-  imprimirHtml(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Ficha</title><style>body{font-family:Segoe UI,Arial,sans-serif;margin:28px;color:#111}.h{display:flex;gap:16px;align-items:center;border-bottom:2px solid #111;padding-bottom:12px;margin-bottom:16px}.h img{width:84px}.p{display:flex;gap:18px;align-items:center;margin-bottom:12px}.f{width:110px;height:110px;border-radius:14px;object-fit:cover;border:1px solid #ccc}table{width:100%;border-collapse:collapse}th{text-align:left;width:34%;color:#444;font-weight:600}th,td{padding:7px 8px;border-bottom:1px solid #ddd;font-size:14px}h2{margin:0}</style></head><body>
-  <div class="h"><img src="${logo}" alt=""><div><b style="font-size:18px">${esc(g.nome)}</b><br>${esc(g.extensao)} · Ficha de membro<br><small>${esc(enderecoCompleto())}</small></div></div>
+  const l = (r, v) => `<tr><th>${r}</th><td>${esc(v || '—')}</td></tr>`;
+  imprimirHtml(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Ficha</title><style>body{font-family:Segoe UI,Arial,sans-serif;margin:28px;color:#111}${CSS_CAB}.p{display:flex;gap:18px;align-items:center;margin-bottom:12px}.f{width:110px;height:110px;border-radius:14px;object-fit:cover;border:1px solid #ccc}table{width:100%;border-collapse:collapse}th{text-align:left;width:34%;color:#444;font-weight:600}th,td{padding:7px 8px;border-bottom:1px solid #ddd;font-size:14px}h2{margin:0}</style></head><body>
+  ${htmlCab('FICHA DE MEMBRO')}
   <div class="p">${mb.foto ? `<img class="f" src="${esc(mb.foto)}" alt="">` : ''}<div><h2>${esc(mb.nome)}</h2><div>${esc(mb.cargo || 'Membro')}${mb.departamento ? ' · ' + esc(mb.departamento) : ''} · ${mb.ativo !== false ? 'Ativo' : 'Inativo'}</div></div></div>
   <table>${l('Data de nascimento', fmtData(mb.nascimento))}${l('Sexo', mb.sexo)}${l('Estado civil', mb.estadoCivil)}${l('Cônjuge', mb.conjuge)}${l('Profissão', mb.profissao)}${l('Telefone', mb.telefone)}${l('E-mail', mb.email)}${l('Endereço', mb.endereco)}${l('Conversão', fmtData(mb.conversao))}${l('Batismo nas águas', fmtData(mb.batismo))}${l('Batismo no Espírito Santo', fmtData(mb.batismoES))}${l('Membro desde', fmtData(mb.desde))}${l('Ministérios', mb.ministerios)}${l('Observações', mb.obs)}</table>
   <p style="margin-top:40px;text-align:center">_______________________________________<br>Secretaria</p></body></html>`);
@@ -882,13 +906,13 @@ function vRelatorios() {
   const grupo = (l, k) => Object.entries(l.reduce((o, x) => { o[x[k]] = (o[x[k]] || 0) + Number(x.valor); return o; }, {})).sort((a, b) => b[1] - a[1]);
   const tab = (l, tot) => `<table class="mini"><tbody>${l.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${brl(v)}</td></tr>`).join('')}<tr><td><b>Total</b></td><td class="num"><b>${brl(tot)}</b></td></tr></tbody></table>`;
   const diz = grupo(r.e.filter(e => e.tipo === 'Dízimo'), 'nome').sort((a, b) => a[0].localeCompare(b[0]));
-  const cultos = cultosDoMes(y, m).filter(c => db.cultos[c.key] && c.data <= hIso);
+  const cultos = cultosDoMes(y, m).filter(c => !c.cancelado && temRegistro(db.cultos[c.key]) && c.data <= hIso);
   return `
   ${cab('Financeiro', `<button class="btn primary" data-act="imprimir">Imprimir</button>`, 'financeiro')}
   <div class="toolbar no-print">${navMes()}</div>
   <article class="folha">
-    <header><img src="img/logo.png" alt=""><div><h2>Relatório de ${MESES[m].toLowerCase()} de ${y}</h2><p>${esc(g.nome)}, ${esc(g.extensao)}</p></div></header>
-    <div class="duas iguais"><section><h3>Entradas</h3>${tab(grupo(r.e, 'tipo'), r.tot)}</section><section><h3>Saídas</h3>${tab(grupo(r.d, 'categoria'), r.des)}</section></div>
+    ${cabTela(`RELATÓRIO DE ${MESES[m].toUpperCase()} DE ${y}`)}
+    <div class="duas iguais"><section><h3>Entradas</h3>${tab(grupo(r.e, 'tipo').map(([t, v]) => [rotuloTipo(t), v]), r.tot)}</section><section><h3>Saídas</h3>${tab(grupo(r.d, 'categoria'), r.des)}</section></div>
     <section><h3>Fechamento</h3><table class="mini"><tbody><tr><td>Resultado do mês</td><td class="num">${brl(r.saldo)}</td></tr><tr><td><b>Saldo em caixa no fim do mês</b></td><td class="num"><b>${brl(saldoAte(y, m))}</b></td></tr></tbody></table></section>
     ${diz.length ? `<section><h3>Dizimistas (${diz.length})</h3>${tab(diz, r.diz)}</section>` : ''}
     ${cultos.length ? `<section><h3>Cultos realizados</h3><table class="mini"><thead><tr><th>Data</th><th>Culto</th><th>Pregador</th><th class="num">Presentes</th></tr></thead><tbody>${cultos.map(c => { const k = db.cultos[c.key]; return `<tr><td>${fmtDM(c.data)}</td><td>${esc(c.nome)}</td><td>${esc(k.pregador || '')}</td><td class="num">${k.presentes ?? ''}</td></tr>`; }).join('')}</tbody></table></section>` : ''}
@@ -958,15 +982,6 @@ function admIgreja() {
     <div class="form-actions"><button type="button" class="btn" data-act="restaurarIgreja">Restaurar padrão</button><button type="submit" class="btn primary">${ic('check')} Salvar dados</button></div>
   </form>`;
 }
-function admFin() {
-  return `<form class="card" data-form="fin">${cardH('wallet', 'Configurações financeiras', '#10b981', '#06b6d4')}
-    <div class="form-grid">
-      ${campo('Saldo inicial do caixa (R$)', inp('saldoInicial', db.config.saldoInicial || 0, 'number', 'step="0.01"') + '<span class="hint">Valor em caixa antes do primeiro lançamento no sistema.</span>')}
-      ${campo('Meta mensal de entradas (R$)', inp('meta', db.config.meta || 0, 'number', 'step="0.01" min="0"') + '<span class="hint">Aparece no resumo do financeiro. Use 0 para não ter meta.</span>')}
-    </div>
-    <div class="form-actions"><button type="submit" class="btn primary">${ic('check')} Salvar</button></div>
-  </form>`;
-}
 function admDados() {
   return `<section class="estreito"><h2>Cópia de segurança</h2><p>Os dados ficam na nuvem e, no programa do Windows, também na pasta ${Pasta.NOME_RAIZ}, em Backup. Se quiser guardar uma cópia em outro lugar, baixe aqui.</p><div class="toolbar"><button class="btn primary" data-act="exportar">Baixar backup</button><label class="btn">Restaurar um backup<input type="file" accept="application/json,.json" id="importFile" hidden></label></div></section>
   <details><summary>Dados de exemplo e limpeza</summary><p>Os dados de exemplo servem só para conhecer o sistema e <b>substituem</b> membros, lançamentos, cultos e eventos.</p><div class="toolbar"><button class="btn" data-act="carregarDemo">Carregar dados de exemplo</button><button class="btn perigo" data-act="apagarTudo">Apagar todos os dados</button></div></details>`;
@@ -1027,7 +1042,7 @@ function abrirUsuario(id) {
 let notifs = [];
 function coletarNotificacoes() {
   const out = [], agora = new Date(), h = hoje(), hIso = iso(h), am = new Date(h); am.setDate(am.getDate() + 1);
-  [...cultosDoDia(h), ...cultosDoDia(am)].forEach(c => {
+  [...cultosValidos(h), ...cultosValidos(am)].forEach(c => {
     const ini = inicioDoCulto(c), fim = fimDoCulto(c); if (fim < agora) return;
     const live = agora >= ini;
     out.push({ id: 'c:' + c.key, ic: c.ic, c1: c.cor, c2: c.cor2, t: live ? `${c.nome} está acontecendo agora` : `${c.nome} ${c.data === hIso ? 'hoje' : 'amanhã'} às ${c.inicio}`, s: live ? `Até ${c.fim}` : `Começa ${relativo(ini)}`, quando: +ini, act: 'abrirCulto', ref: c.key });
@@ -1058,7 +1073,7 @@ function desenharNotif() {
 function verificarAlertas() {
   if (!usuario) return;
   const agora = new Date(), ant = (Number(prefs.antecedencia) || 30) * 60000, h = hoje(), am = new Date(h); am.setDate(am.getDate() + 1);
-  const cand = [...cultosDoDia(h), ...cultosDoDia(am)].map(c => ({ k: 'c:' + c.key, ini: inicioDoCulto(c), t: c.nome, local: IG().nome }))
+  const cand = [...cultosValidos(h), ...cultosValidos(am)].map(c => ({ k: 'c:' + c.key, ini: inicioDoCulto(c), t: c.nome, local: IG().nome }))
     .concat(db.eventos.filter(e => e.inicio).map(e => ({ k: 'e:' + e.id + ':' + e.data + e.inicio, ini: horaEm(e.data, e.inicio), t: e.titulo, local: e.local || '' })));
   cand.forEach(x => {
     const diff = x.ini - agora;
@@ -1085,7 +1100,7 @@ function abrirPaleta() { const d = $('#paleta'); if (d.open || !usuario) return;
 function fontePaleta() {
   const it = [];
   Object.entries(ROTAS).forEach(([r, x]) => { if (r !== 'membro' && pode(r)) it.push({ ic: (NAV.find(n => n[3].includes(r)) || [0, 'sliders'])[1], t: x.t, s: 'Ir para a página', run: () => { location.hash = '#' + r; } }); });
-  if (edita('financeiro')) { it.push({ ic: 'heart', t: 'Lançar dízimo', s: 'Ação rápida', run: () => abrirEntrada(null, { tipo: 'Dízimo' }) }); it.push({ ic: 'gift', t: 'Lançar oferta', s: 'Ação rápida', run: () => abrirEntrada(null, { tipo: 'Oferta' }) }); }
+  if (edita('financeiro')) it.push({ ic: 'receipt', t: 'Novo recibo de entrada', s: 'Dízimo, oferta especial, doação ou voto', run: () => abrirEntrada(null) }, { ic: 'wallet', t: 'Lançar oferta de culto', s: 'Dia, culto, quantidade e valor', run: () => abrirOferta() });
   if (edita('despesas')) it.push({ ic: 'receipt', t: 'Nova despesa', s: 'Ação rápida', run: () => abrirDespesa(null) });
   if (edita('membros')) it.push({ ic: 'user', t: 'Novo membro', s: 'Ação rápida', run: () => abrirMembro(null) });
   if (edita('eventos')) it.push({ ic: 'sparkles', t: 'Novo evento', s: 'Ação rápida', run: () => abrirEvento(null) });
@@ -1193,7 +1208,7 @@ function dadosPasta() {
   const precisa = ['membros', 'eventos', 'cultos', 'config', ...(pode('financeiro') ? ['entradas', 'despesas'] : [])];
   if (!usuario || !precisa.every(c => carregado.has(c))) return null;
   const copia = { ...db }; delete copia.usuarios; delete copia.log;
-  return { membros: db.membros, entradas: db.entradas, despesas: db.despesas, eventos: db.eventos, cultos: db.cultos, historia: db.historia, patrimonio: pode('patrimonio') ? db.patrimonio : null, igreja: IG(), nomeCulto, pode: { membros: pode('membros'), financeiro: pode('financeiro') }, backup: papel() === 'admin' ? JSON.stringify(copia) : '' };
+  return { membros: db.membros, entradas: db.entradas, despesas: db.despesas, eventos: db.eventos, cultos: db.cultos, historia: db.historia, patrimonio: pode('patrimonio') ? db.patrimonio : null, igreja: IG(), nomeCulto, dataTexto, relatorio: db.historia.length ? htmlRelatorio() : '', pode: { membros: pode('membros'), financeiro: pode('financeiro') }, backup: papel() === 'admin' ? JSON.stringify(copia) : '' };
 }
 function reduzirImagem(file, max = 1100) {
   return new Promise((ok, falha) => {
@@ -1236,7 +1251,7 @@ function barrasAno(meses) {
 function itensDoDia(d) {
   const ds = iso(d);
   return [
-    ...cultosDoDia(d).map(c => ({ hora: c.inicio, fim: c.fim, nome: c.nome, local: '', cor: c.cor, alvo: `data-act="abrirCulto" data-key="${c.key}"`, ini: inicioDoCulto(c), ate: fimDoCulto(c) })),
+    ...cultosValidos(d).map(c => ({ hora: c.inicio, fim: c.fim, nome: c.nome, local: '', cor: c.cor, alvo: `data-act="abrirCulto" data-key="${c.key}"`, ini: inicioDoCulto(c), ate: fimDoCulto(c) })),
     ...db.eventos.filter(e => e.data === ds).map(e => ({ hora: e.inicio || '', fim: e.fim || '', nome: e.titulo, local: e.local || '', cor: '#1b4f8a', alvo: `data-act="editarEvento" data-id="${e.id}"`, ini: horaEm(ds, e.inicio), ate: horaEm(ds, e.fim || '23:59') })),
   ].sort((a, b) => a.hora.localeCompare(b.hora));
 }
@@ -1254,16 +1269,99 @@ function pendencias() {
   if (Pasta.estado.fase === 'escolher') out.push(['Escolha onde guardar a pasta AD Oriximiná neste computador', 'Escolher', 'data-act="irPara" data-v="arquivos"']);
   if (Pasta.estado.fase === 'reconectar') out.push(['A pasta AD Oriximiná precisa ser liberada de novo', 'Liberar', 'data-act="pastaReconectar"']);
   if (edita('cultos')) {
-    for (let i = 0; i < 7; i++) { const d = hoje(); d.setDate(d.getDate() - i); cultosDoDia(d).filter(c => fimDoCulto(c) < agora && !db.cultos[c.key]).reverse().forEach(c => out.push([`${c.nome}, ${DIAS[d.getDay()].toLowerCase()} ${fmtDM(c.data)}, sem registro`, 'Registrar', `data-act="abrirCulto" data-key="${c.key}"`])); }
+    for (let i = 0; i < 7; i++) { const d = hoje(); d.setDate(d.getDate() - i); cultosValidos(d).filter(c => fimDoCulto(c) < agora && !temRegistro(db.cultos[c.key])).reverse().forEach(c => out.push([`${c.nome}, ${DIAS[d.getDay()].toLowerCase()} ${fmtDM(c.data)}, sem registro`, 'Registrar', `data-act="abrirCulto" data-key="${c.key}"`])); }
   }
   return out;
 }
+/* ---------- Ofertas dos cultos ----------
+   Uma linha por culto. Não têm recibo: só o dia, o culto, a quantidade e o valor.
+   Oferta com nome de membro ou dentro de um recibo fica na tela de dízimos. */
+const ehOferta = e => !e.recibo && !e.membroId && OUTRAS_LINHAS.some(([t]) => t === e.tipo);
+const loteOferta = e => e.cultoKey || e.lote || e.id;
+const ofertasDe = lote => db.entradas.filter(e => ehOferta(e) && loteOferta(e) === lote);
+const somaQtd = l => l.reduce((s, e) => s + (Number(e.qtd) || 0), 0);
+function vOfertas() {
+  return `
+  ${cab('Financeiro', edita('financeiro') ? '<button class="btn primary" data-act="lancarOferta">Lançar oferta</button>' : '', 'financeiro')}
+  <div class="toolbar no-print">${navMes()}<span class="sp"></span><button class="btn" data-act="exportarCSV">Baixar planilha</button></div>
+  <div id="part">${tabOfertas()}</div>`;
+}
+function tabOfertas() {
+  const y = ui.y, m = ui.m, ed = edita('financeiro'), hIso = iso(hoje()), linhas = new Map();
+  cultosDoMes(y, m).filter(c => !c.cancelado && c.data <= hIso).forEach(c => linhas.set(c.key, { lote: c.key, data: c.data, hora: c.inicio, nome: c.nome, l: [] }));
+  noMes(db.entradas, y, m).filter(ehOferta).forEach(e => {
+    const k = loteOferta(e), c = cultoPorKey(e.cultoKey);
+    if (!linhas.has(k)) linhas.set(k, { lote: k, data: e.data, hora: c ? c.inicio : '', nome: c ? c.nome : 'Fora de culto', l: [] });
+    linhas.get(k).l.push(e);
+  });
+  const todas = [...linhas.values()].sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
+  if (!todas.length) return vazioHtml('wallet', `Ainda não houve culto em ${MESES[m].toLowerCase()} de ${y}.`);
+  const semanas = new Map();
+  todas.forEach(x => { const d = parse(x.data), ini = d.getDate() - d.getDay(); semanas.set(ini, [...(semanas.get(ini) || []), x]); });
+  const ult = new Date(y, m + 1, 0).getDate(), tot = todas.flatMap(x => x.l), q = somaQtd(tot);
+  const linha = x => { const n = somaQtd(x.l), dia = parse(x.data); return `<tr ${ed ? `class="clic" data-act="lancarOferta" data-lote="${esc(x.lote)}"` : ''}><td><b>${fmtDM(x.data)}</b> <span class="muted">${DIAS_C[dia.getDay()]}</span></td><td>${esc(x.nome)}${x.l.length > 1 ? `<small>${x.l.map(e => `${esc(rotuloTipo(e.tipo))} ${brl(e.valor)}`).join(', ')}</small>` : x.l.length && x.l[0].tipo !== 'Oferta' ? `<small>${esc(rotuloTipo(x.l[0].tipo))}</small>` : ''}</td><td class="num">${n || ''}</td><td class="num">${x.l.length ? `<b>${brl(soma(x.l))}</b>` : ed ? `<button class="lnk" data-act="lancarOferta" data-lote="${esc(x.lote)}">Lançar</button>` : '<span class="muted">Não informada</span>'}</td></tr>`; };
+  return `<div class="table-wrap"><table class="ofertas">
+    <thead><tr><th>Dia</th><th>Culto</th><th class="num">Quantidade</th><th class="num">Total</th></tr></thead>
+    ${[...semanas].map(([ini, xs]) => { const a = Math.max(1, ini), b = Math.min(ult, ini + 6), l = xs.flatMap(x => x.l); return `<tbody><tr class="semana"><th colspan="2" scope="rowgroup">${a === b ? `Dia ${a}` : `Semana de ${a} a ${b}`}</th><td class="num">${somaQtd(l) || ''}</td><td class="num">${brl(soma(l))}</td></tr>${xs.map(linha).join('')}</tbody>`; }).join('')}
+    <tfoot><tr><td colspan="2">Total de ${MESES[m].toLowerCase()}</td><td class="num">${q || ''}</td><td class="num">${brl(soma(tot))}</td></tr></tfoot></table></div>`;
+}
+function abrirOferta(lote) {
+  if (!edita('financeiro')) return;
+  const grupo = lote ? ofertasDe(lote) : [], c = cultoPorKey(lote) || (grupo[0] && cultoPorKey(grupo[0].cultoKey));
+  const data = grupo[0] ? grupo[0].data : c ? c.data : iso(hoje()), forma = grupo[0] ? grupo[0].forma : 'Dinheiro';
+  const de = t => grupo.filter(e => e.tipo === t);
+  const linha = ([t, r]) => { const l = de(t), n = somaQtd(l), v = soma(l); return `<div class="of-l"><span>${r}</span><input name="qtd_${t}" type="number" min="0" step="1" inputmode="numeric" value="${n || ''}" aria-label="Quantidade, ${r}" placeholder="Quantas"><span class="of-v"><span>R$</span><input name="val_${t}" value="${v ? dinheiroBR(v) : ''}" inputmode="decimal" autocomplete="off" data-valor aria-label="Valor, ${r}"></span></div>`; };
+  abrirModal({
+    titulo: grupo.length ? 'Oferta do culto' : 'Lançar oferta',
+    corpo: `<div class="form-grid">${campo('Dia do culto', inp('data', data, 'date', 'required'))}${campo('Culto', `<select name="cultoKey">${opcoesCultos(data, c ? c.key : '')}</select>`)}</div>
+      <div class="of"><div class="of-l of-c"><span>Oferta</span><span>Quantidade</span><span>Valor</span></div>${OUTRAS_LINHAS.map(linha).join('')}
+      <div class="of-l of-t"><span>Total</span><output id="o_qtd"></output><output id="o_total"></output></div></div>
+      ${campo('Forma de pagamento', sel('forma', FORMAS, forma))}`,
+    rodape: `${grupo.length ? '<button type="button" class="btn danger" data-mact="excluir">Excluir</button>' : ''}<span class="sp"></span><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn primary">Salvar oferta</button>`,
+    acoes: { excluir: () => {
+      const q = `${c ? c.nome : 'oferta fora de culto'}, ${fmtData(data)}, ${brl(soma(grupo))}`;
+      if (!confirm(`Excluir a oferta: ${q}?`)) return;
+      const ids = new Set(grupo.map(e => e.id)); db.entradas = db.entradas.filter(e => !ids.has(e.id)); registrar('Excluiu oferta', q); salvar(); fecharModal(); render(); toast('Oferta excluída.', 'ok');
+    } },
+    aoAbrir: f => {
+      const somar = () => { $('#o_total').textContent = brl($$('[data-valor]', f).reduce((s, i) => s + (lerValor(i.value) || 0), 0)); $('#o_qtd').textContent = $$('[name^="qtd_"]', f).reduce((s, i) => s + (Number(i.value) || 0), 0) || ''; };
+      $$('.of input', f).forEach(i => i.addEventListener('input', () => { i.removeAttribute('aria-invalid'); somar(); }));
+      $$('[data-valor]', f).forEach(i => i.addEventListener('blur', () => { const v = lerValor(i.value); if (v) i.value = dinheiroBR(v); }));
+      // Este culto já tem oferta lançada: abre a que existe, em vez de lançar outra
+      const conferir = () => { const k = f.cultoKey.value; if (k && k !== lote && ofertasDe(k).length) { toast('Este culto já tem oferta. Abri a que estava lançada.'); abrirOferta(k); } };
+      const daData = () => { const cs = f.data.value ? cultosValidos(parse(f.data.value)) : []; f.cultoKey.innerHTML = opcoesCultos(f.data.value, cs.length ? cs[cs.length - 1].key : ''); conferir(); };
+      f.data.addEventListener('change', daData); f.cultoKey.addEventListener('change', conferir);
+      somar(); if (!lote) daData();
+      if (lote || !grupo.length) f.elements.val_Oferta.focus();
+    },
+    aoSalvar: f => {
+      const ls = OUTRAS_LINHAS.map(([t]) => ({ t, txt: String(f['val_' + t] || '').trim(), qtd: Number(f['qtd_' + t]) || 0 }));
+      const ruim = ls.find(l => (l.txt || l.qtd) && !(lerValor(l.txt) > 0));
+      if (ruim) { const i = mForm.elements['val_' + ruim.t]; i.setAttribute('aria-invalid', 'true'); i.focus(); toast(ruim.txt ? `O valor de ${rotuloTipo(ruim.t)} não é um número.` : `Falta o valor de ${rotuloTipo(ruim.t)}.`, 'warn'); return false; }
+      const cheias = ls.filter(l => l.txt);
+      if (!cheias.length) { toast('Preencha o valor da oferta.', 'warn'); mForm.elements.val_Oferta.focus(); return false; }
+      const novoLote = f.cultoKey ? {} : { lote: (grupo[0] && grupo[0].lote) || uid() };
+      const novas = cheias.flatMap(l => {
+        const antes = de(l.t), valor = lerValor(l.txt), comum = { data: f.data, cultoKey: f.cultoKey || '', ...novoLote };
+        // Nada mudou no valor: mantém os lançamentos como estavam, só acompanha o dia e o culto
+        if (antes.length && Math.abs(soma(antes) - valor) < .005 && somaQtd(antes) === l.qtd && f.forma === forma) return antes.map(e => ({ ...e, ...comum }));
+        return [{ id: uid(), membroId: '', nome: rotuloTipo(l.t), obs: '', ...(antes[0] || {}), ...comum, tipo: l.t, valor, qtd: l.qtd, forma: f.forma }];
+      });
+      const ids = new Set(grupo.map(e => e.id)); db.entradas = [...db.entradas.filter(e => !ids.has(e.id)), ...novas];
+      registrar(grupo.length ? 'Editou oferta' : 'Lançou oferta', `${nomeCulto(f.cultoKey) || 'Fora de culto'}, ${fmtDM(f.data)}, ${brl(soma(novas))}`);
+      salvar(); toast(`Oferta salva: ${brl(soma(novas))}.`, 'ok');
+      if (rotaAtual === 'ofertas') { const [yy, mm] = f.data.split('-').map(Number); ui.y = yy; ui.m = mm - 1; }
+      render();
+    },
+  });
+}
+
 function vEntradas() {
   return `
-  ${cab('Financeiro', edita('financeiro') ? `<button class="btn primary" data-act="novaEntrada">Lançar entrada</button>` : '', 'financeiro')}
+  ${cab('Financeiro', edita('financeiro') ? `<button class="btn primary" data-act="novaEntrada">Novo recibo</button>` : '', 'financeiro')}
   <div class="toolbar no-print">${navMes()}<span class="sp"></span>
-    <input type="search" placeholder="Buscar por nome" value="${esc(ui.f.busca)}" data-filter="busca" aria-label="Buscar por nome">
-    ${sel('ftipo', [['', 'Todos os tipos'], ...TIPOS_ENTRADA], ui.f.tipo, 'data-filter="tipo" aria-label="Filtrar por tipo"')}
+    <input type="search" placeholder="Buscar por nome ou número" value="${esc(ui.f.busca)}" data-filter="busca" aria-label="Buscar por nome">
+    ${sel('ftipo', [['', 'Todas as contribuições'], ...LINHAS_RECIBO], ui.f.tipo, 'data-filter="tipo" aria-label="Filtrar por tipo"')}
     <button class="btn" data-act="exportarCSV">Baixar planilha</button>
   </div>
   <div id="part">${tabEntradas()}</div>`;
@@ -1317,14 +1415,130 @@ async function preencherArquivos(id) {
    ===================================================================== */
 const fotoOk = f => (f && /^data:image\//.test(f) ? f : '');
 const pastores = () => db.historia.filter(h => h.tipo === 'pastor').sort((a, b) => String(a.inicio).localeCompare(String(b.inicio)));
-const periodo = p => (p.inicio && p.fim ? `De ${p.inicio} a ${p.fim}` : p.inicio ? `Desde ${p.inicio}` : p.fim ? `Até ${p.fim}` : 'Período não informado');
+const periodo = p => (p.inicio && p.fim ? `De ${dataTexto(p.inicio)} a ${dataTexto(p.fim)}` : p.inicio ? `Desde ${dataTexto(p.inicio)}` : p.fim ? `Até ${dataTexto(p.fim)}` : 'Período não informado');
+/* ---------- Datas que podem ter só o ano, o mês e o ano, ou o dia exato ----------
+   Guardadas como "2012", "2012-03" ou "2012-03-12": a ordem do texto é a ordem do tempo. */
+const dataTexto = s => { const [a, m, d] = String(s || '').split('-'); return d ? `${Number(d) === 1 ? '1º' : Number(d)} de ${MESES[m - 1].toLowerCase()} de ${a}` : m ? `${MESES[m - 1].toLowerCase()} de ${a}` : a || ''; };
+const emData = s => (String(s).length === 10 ? 'No dia ' : 'Em ') + dataTexto(s);
+const campoData = (rotulo, nome, v, dica = '') => {
+  const [a = '', m = '', d = ''] = String(v || '').split('-');
+  return `<fieldset class="data3"><legend class="fl">${rotulo}</legend>
+    <input name="${nome}_d" type="number" min="1" max="31" inputmode="numeric" placeholder="Dia" aria-label="${rotulo}: dia" value="${d ? Number(d) : ''}">
+    ${sel(nome + '_m', [['', 'Mês'], ...MESES.map((x, i) => [pad(i + 1), x])], m, `aria-label="${rotulo}: mês"`)}
+    <input name="${nome}_a" type="number" min="1900" max="2100" inputmode="numeric" placeholder="Ano" aria-label="${rotulo}: ano" value="${a}">
+    ${dica ? `<span class="hint">${dica}</span>` : ''}</fieldset>`;
+};
+// Devolve a data, '' se tudo ficou vazio, ou null (com aviso) se não fecha
+function lerData(f, nome, oque) {
+  const d = f[nome + '_d'], m = f[nome + '_m'], a = f[nome + '_a'];
+  if (!d && !m && !a) return '';
+  if (!a) { toast(`Escreva o ano em que ${oque}.`, 'warn'); return null; }
+  if (d && !m) { toast(`Escolha o mês em que ${oque}.`, 'warn'); return null; }
+  if (d && Number(d) > new Date(Number(a), Number(m), 0).getDate()) { toast(`${MESES[m - 1]} de ${a} não tem dia ${d}.`, 'warn'); return null; }
+  return [a, m, d && pad(Number(d))].filter(Boolean).join('-');
+}
+function tempoEntre(i, f) {
+  if (!i || !f) return '';
+  const [a1, m1, d1] = i.split('-').map(Number), [a2, m2, d2] = f.split('-').map(Number), pl = (n, s, p) => `${n} ${n === 1 ? s : p}`;
+  if (!m1 || !m2) return a2 > a1 ? pl(a2 - a1, 'ano', 'anos') : '';
+  const t = (a2 - a1) * 12 + m2 - m1 - (d1 && d2 && d2 < d1 ? 1 : 0), an = Math.floor(t / 12), me = t % 12;
+  return [an && pl(an, 'ano', 'anos'), me && pl(me, 'mês', 'meses')].filter(Boolean).join(' e ');
+}
+
+/* ---------- Relatório da história: tudo junto, em forma de texto ----------
+   O texto nasce dos registros. Só o que alguém reescreve fica guardado
+   (config/hist_relatorio), então um registro novo entra sozinho no relatório. */
+const momentos = () => db.historia.filter(h => !['origem', 'pastor', 'relatorio'].includes(h.tipo)).sort((a, b) => String(a.data).localeCompare(String(b.data)));
+const nomesPastor = p => [p.nome && `Pastor ${p.nome}`, p.pastora && `Pastora ${p.pastora}`].filter(Boolean).join(' e ');
+function textoPastor(p, i, ultimo) {
+  const dois = p.nome && p.pastora, v = (um, mais) => (dois ? mais : um), fem = !p.nome;
+  const quem = [p.nome && `o Pastor ${p.nome}`, p.pastora && `a Pastora ${p.pastora}`].filter(Boolean).join(' e '), Quem = quem[0].toUpperCase() + quem.slice(1);
+  const comeco = (p.inicio ? `${emData(p.inicio)}, ${quem} ${v('assumiu', 'assumiram')} o cuidado desta igreja.` : `${Quem} ${v('cuidou', 'cuidaram')} desta igreja.`)
+    + (i === 0 ? ` ${v(fem ? 'Foi a primeira pastora' : 'Foi o primeiro pastor', 'Foram os primeiros pastores')} desta casa.` : ` ${v('Recebeu', 'Receberam')} uma obra que já tinha história e ${v('seguiu', 'seguiram')} adiante com ela.`);
+  const t = tempoEntre(p.inicio, p.fim), depois = t ? `, depois de ${t}` : '';
+  const adeus = [
+    `${v('encerrou', 'encerraram')} seu tempo à frente da igreja. Ficam a gratidão e o carinho de um povo que não esquece quem cuidou dele.`,
+    `${v('entregou', 'entregaram')} a igreja a quem viria depois. O que foi plantado naqueles dias continua dando fruto.`,
+    `${v('se despediu', 'se despediram')} do pastorado. A despedida passou, e a marca do serviço ficou.`,
+  ][i % 3];
+  const final = p.fim ? `${emData(p.fim)}${depois}, ${adeus}` : ultimo ? `${v('Segue', 'Seguem')} à frente da igreja até hoje.` : '';
+  return [comeco, p.texto, final].filter(Boolean).join('\n\n');
+}
+function relatorioHistoria() {
+  const g = IG(), r = db.historia.find(h => h.tipo === 'relatorio') || {}, tx = r.textos || {}, o = db.historia.find(h => h.tipo === 'origem'), ps = pastores();
+  const auto = {
+    titulo: 'A história da nossa igreja',
+    abertura: `Uma igreja começa muito antes do templo. Começa em oração, em portas que se abrem e em gente simples que acredita no que ainda não vê.\n\nEm ${g.desde}, em ${g.cidade}, nasceu a ${g.extensao} da Assembleia de Deus. Desde então, muitas mãos serviram, muitas vozes louvaram e muitas vidas encontraram aqui uma família.\n\nEstas páginas guardam a memória de quem plantou, de quem cuidou e de quem continua caminhando. São uma forma de agradecer e de não esquecer.`,
+    encerramento: 'Esta história não termina aqui. Ela continua em cada culto, em cada visita e em cada pessoa que entra pela porta pela primeira vez.\n\nA todos que fizeram parte dela, com o nome escrito nestas páginas ou guardado somente no coração de Deus, o nosso muito obrigado.',
+    versiculo: 'Até aqui nos ajudou o Senhor. (1 Samuel 7.12)',
+  };
+  const parte = (id, titulo, sub, foto, texto) => { auto[id] = texto; return { id, titulo, sub, foto: fotoOk(foto), texto: tx[id] ?? texto }; };
+  const v = k => tx[k] ?? auto[k];
+  const origem = o && o.texto ? parte('origem', 'Como tudo começou', '', o.foto, o.texto) : null;
+  const dosPastores = ps.map((p, i) => parte(p.id, nomesPastor(p), periodo(p), p.foto, textoPastor(p, i, i === ps.length - 1)));
+  const dosMomentos = momentos().map(h => parte(h.id, h.titulo, dataTexto(h.data), h.foto, h.texto || ''));
+  return { titulo: v('titulo'), abertura: v('abertura'), encerramento: v('encerramento'), versiculo: v('versiculo'), origem, pastores: dosPastores, momentos: dosMomentos, auto, mudado: Object.keys(tx).length > 0 };
+}
+function corpoRelatorio(r) {
+  const p = t => String(t).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean).map(x => `<p>${esc(x).replace(/\n/g, '<br>')}</p>`).join('');
+  const bloco = x => `<section class="rh-p"><h3>${esc(x.titulo)}</h3>${x.sub ? `<p class="rh-d">${esc(x.sub)}</p>` : ''}${x.foto ? `<img src="${esc(x.foto)}" alt="">` : ''}${p(x.texto)}</section>`;
+  return `<h1>${esc(r.titulo)}</h1><div class="rh-a">${p(r.abertura)}</div>
+    ${r.origem ? `<h2>${r.origem.titulo}</h2><section class="rh-p">${r.origem.foto ? `<img src="${esc(r.origem.foto)}" alt="">` : ''}${p(r.origem.texto)}</section>` : ''}
+    ${r.pastores.length ? `<h2>Quem cuidou desta igreja</h2>${r.pastores.map(bloco).join('')}` : ''}
+    ${r.momentos.length ? `<h2>Dias que ficaram na memória</h2>${r.momentos.map(bloco).join('')}` : ''}
+    <div class="rh-f">${p(r.encerramento)}${r.versiculo ? `<blockquote>${esc(r.versiculo)}</blockquote>` : ''}</div>`;
+}
+const CSS_RELATORIO = `h1 { margin: 6px 0 20px; font-size: 32px; line-height: 1.15; text-wrap: balance; } h2 { margin: 38px 0 14px; padding-bottom: 7px; border-bottom: 1.5px solid; font-size: 22px; break-after: avoid; }
+  h3 { margin: 0; font-size: 18px; break-after: avoid; } p { margin: 0 0 12px; orphans: 3; widows: 3; }
+  .rh-a { font-size: 1.12em; } .rh-p { display: flow-root; margin-bottom: 26px; } .rh-p img { float: right; width: 40%; margin: 4px 0 14px 22px; border-radius: 4px; break-inside: avoid; }
+  .rh-d { margin: 2px 0 10px; font-style: italic; } .rh-f { margin-top: 38px; padding-top: 20px; border-top: 1.5px solid #1f4866; break-inside: avoid; } blockquote { margin: 22px 0 0; font-size: 1.25em; font-style: italic; text-align: center; }`;
+const htmlRelatorio = () => {
+  const r = relatorioHistoria();
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(r.titulo)}</title><style>@page { size: A4; margin: 18mm 20mm; }
+  ${CSS_CAB}
+  body { max-width: 760px; margin: 0 auto; font: 15.5px/1.6 Georgia, "Times New Roman", serif; color: #222; } h1, h2, h3, .rh-d, blockquote { color: #1f4866; }
+  ${CSS_RELATORIO}</style></head><body>${htmlCab('HISTÓRIA DA IGREJA')}${corpoRelatorio(r)}</body></html>`;
+};
+function vBiografia() {
+  const adm = papel() === 'admin', r = relatorioHistoria(), falta = [!r.origem && 'como tudo começou', !r.pastores.length && 'os pastores e pastoras'].filter(Boolean);
+  return `
+  ${cab('Relatório da história', `<a class="btn" href="#historia">Voltar</a>${adm ? '<button class="btn" data-act="editarRelatorio">Editar o texto</button>' : ''}<button class="btn primary" data-act="imprimirRelatorio">Imprimir ou salvar em PDF</button>`)}
+  ${adm && falta.length ? `<p class="muted">Ainda falta registrar ${falta.join(' e ')}. Assim que você registrar na tela <a href="#historia">História</a>, aparece aqui.</p>` : ''}
+  <article class="folha rh">${cabTela('HISTÓRIA DA IGREJA')}${corpoRelatorio(r)}</article>`;
+}
+function abrirRelatorio() {
+  if (papel() !== 'admin') return;
+  const r = relatorioHistoria(), partes = [r.origem, ...r.pastores, ...r.momentos].filter(Boolean);
+  const area = (rotulo, k, v, linhas) => campo(rotulo, `<textarea name="t_${k}" rows="${linhas || Math.min(14, 3 + Math.ceil(v.length / 85))}">${esc(v)}</textarea>`, 'full');
+  abrirModal({
+    titulo: 'Editar o relatório da história', largo: true,
+    corpo: `<p class="muted">Mude o que quiser. Deixe uma linha em branco entre um parágrafo e outro. Para voltar uma parte ao texto automático, apague tudo o que está nela.</p><div class="form-grid">
+      ${campo('Título', inp('t_titulo', r.titulo), 'full')}
+      ${area('Abertura', 'abertura', r.abertura)}
+      ${partes.map(x => area(esc(x.titulo) + (x.sub ? `, ${esc(x.sub[0].toLowerCase() + x.sub.slice(1))}` : ''), x.id, x.texto)).join('')}
+      ${area('Encerramento', 'encerramento', r.encerramento)}
+      ${campo('Versículo final', inp('t_versiculo', r.versiculo), 'full')}</div>`,
+    rodape: `${r.mudado ? '<button type="button" class="btn" data-mact="auto">Voltar tudo ao automático</button>' : ''}<span class="sp"></span><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn primary">Salvar relatório</button>`,
+    acoes: { auto: () => { if (!confirm('Descartar o que foi reescrito e voltar ao texto automático?')) return; db.historia = db.historia.filter(h => h.tipo !== 'relatorio'); registrar('Atualizou a história da igreja', 'Relatório'); salvar(); fecharModal(); render(); toast('Texto automático de volta.', 'ok'); } },
+    aoSalvar: f => {
+      const limpo = s => String(s).replace(/\r\n/g, '\n').trim(), antigos = (db.historia.find(h => h.tipo === 'relatorio') || {}).textos || {}, textos = {};
+      Object.keys(r.auto).forEach(k => { const v = limpo(f['t_' + k] ?? ''); if (v && v !== limpo(r.auto[k])) textos[k] = v; });
+      const tinha = Object.keys(antigos).length;
+      db.historia = db.historia.filter(h => h.tipo !== 'relatorio');
+      if (Object.keys(textos).length) db.historia.push({ id: 'relatorio', tipo: 'relatorio', titulo: 'Relatório', data: iso(hoje()), texto: '', textos });
+      if (tinha || Object.keys(textos).length) { registrar('Atualizou a história da igreja', 'Relatório'); salvar(); }
+      toast('Relatório salvo.', 'ok'); render();
+    },
+  });
+}
+
 function vHistoria() {
   const adm = papel() === 'admin', g = IG(), o = db.historia.find(h => h.tipo === 'origem'), ps = pastores();
-  const fatos = db.historia.filter(h => h.tipo !== 'origem' && h.tipo !== 'pastor').sort((a, b) => a.data.localeCompare(b.data));
+  const fatos = momentos();
   const editar = (h, acao) => (adm ? `<button class="lnk no-print" data-act="${acao}" data-id="${h.id}">Editar</button>` : '');
   const nomes = p => [p.nome && `Pastor ${esc(p.nome)}`, p.pastora && `Pastora ${esc(p.pastora)}`].filter(Boolean).join(' e ');
   return `
-  ${cab('Igreja', o || ps.length || fatos.length ? '<button class="btn" data-act="imprimir">Imprimir</button>' : '', 'igreja')}
+  ${cab('Igreja', o || ps.length || fatos.length ? '<a class="btn primary" href="#biografia">Relatório da história</a>' : '', 'igreja')}
   <article class="bio">
     <section><h2>Como tudo começou</h2>
       ${o ? `${fotoOk(o.foto) ? `<img src="${esc(o.foto)}" alt="">` : ''}<p class="texto">${esc(o.texto)}</p>${editar(o, 'editarOrigem')}`
@@ -1378,8 +1592,8 @@ function abrirPastor(id) {
     corpo: `<div class="form-grid">
       ${campo('Pastor', inp('nome', p.nome || '', 'text', 'list="lstMembros"'))}
       ${campo('Pastora', inp('pastora', p.pastora || '', 'text', 'list="lstMembros"'))}
-      ${campo('Começou em (ano)', inp('inicio', p.inicio || '', 'number', 'min="1900" max="2100" placeholder="2012"'))}
-      ${campo('Terminou em (ano)', inp('fim', p.fim || '', 'number', 'min="1900" max="2100"') + '<span class="hint">Deixe vazio se ainda está na igreja.</span>')}
+      ${campoData('Começou em', 'inicio', p.inicio, 'Se não souber o dia, preencha só o ano.')}
+      ${campoData('Terminou em', 'fim', p.fim, 'Deixe vazio se ainda está na igreja.')}
       ${campo('Biografia', txt('texto', p.texto || '', 'rows="8" placeholder="De onde veio, o que fez pela igreja, para onde foi"'), 'full')}
       ${campoFoto(p.foto)}</div>
       <datalist id="lstMembros">${db.membros.map(x => `<option value="${esc(x.nome)}">`).join('')}</datalist>`,
@@ -1387,9 +1601,12 @@ function abrirPastor(id) {
     acoes: { excluir: () => excluirDe('historia', id, p.nome || p.pastora) },
     aoAbrir: f => ligarFoto(f, 700),
     aoSalvar: f => {
-      const reg = { id: id || uid(), tipo: 'pastor', nome: f.nome.trim(), pastora: f.pastora.trim(), inicio: f.inicio, fim: f.fim, texto: f.texto.trim(), foto: f.foto || '' };
+      const inicio = lerData(f, 'inicio', 'começou'); if (inicio === null) return false;
+      const fim = lerData(f, 'fim', 'terminou'); if (fim === null) return false;
+      const reg = { id: id || uid(), tipo: 'pastor', nome: f.nome.trim(), pastora: f.pastora.trim(), inicio, fim, texto: f.texto.trim(), foto: f.foto || '' };
       if (!reg.nome && !reg.pastora) { toast('Escreva o nome do pastor ou da pastora.', 'warn'); return false; }
-      if (reg.inicio && reg.fim && Number(reg.fim) < Number(reg.inicio)) { toast('O ano em que terminou vem antes do ano em que começou.', 'warn'); return false; }
+      const n = Math.min(inicio.length, fim.length);
+      if (n && fim.slice(0, n) < inicio.slice(0, n)) { toast('A data em que terminou vem antes da data em que começou.', 'warn'); return false; }
       guardarHistoria(reg, !id, 'Pastorado salvo.');
     },
   });
@@ -1464,9 +1681,226 @@ function abrirItem(id) {
   });
 }
 function imprimirPatrimonio() {
-  const g = IG(), l = filtrarPatrimonio();
-  imprimirHtml(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Patrimônio</title><style>body{font:14px "Segoe UI",Arial,sans-serif;margin:28px}h1{font-size:20px;margin:0}table{width:100%;border-collapse:collapse;margin-top:18px}th,td{text-align:left;padding:7px 6px;border-bottom:1px solid #ccc}</style></head><body><h1>Patrimônio da igreja</h1><p>${esc(g.nome)}, ${esc(g.extensao)}. ${new Date().toLocaleDateString('pt-BR')}.</p><table><tr><th>Nº</th><th>Objeto</th><th>Quant.</th><th>Categoria</th><th>Onde fica</th><th>Estado</th></tr>${l.map(p => `<tr><td>${numItem(p.numero)}</td><td>${esc(p.nome)}</td><td>${esc(p.quantidade)}</td><td>${esc(p.categoria)}</td><td>${esc(p.local)}</td><td>${esc(p.estado)}</td></tr>`).join('')}</table></body></html>`);
+  const l = filtrarPatrimonio();
+  imprimirHtml(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Patrimônio</title><style>body{font:14px "Segoe UI",Arial,sans-serif;margin:28px}${CSS_CAB}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{text-align:left;padding:7px 6px;border-bottom:1px solid #ccc}</style></head><body>${htmlCab('PATRIMÔNIO DA IGREJA')}<p>Lista de ${new Date().toLocaleDateString('pt-BR')}.</p><table><tr><th>Nº</th><th>Objeto</th><th>Quant.</th><th>Categoria</th><th>Onde fica</th><th>Estado</th></tr>${l.map(p => `<tr><td>${numItem(p.numero)}</td><td>${esc(p.nome)}</td><td>${esc(p.quantidade)}</td><td>${esc(p.categoria)}</td><td>${esc(p.local)}</td><td>${esc(p.estado)}</td></tr>`).join('')}</table></body></html>`);
 }
+
+/* ---------- Talão da tesouraria ----------
+   Um recibo reúne várias contribuições da mesma pessoa. Cada linha continua sendo
+   um lançamento próprio (os relatórios somam por tipo), ligada pelo campo "recibo". */
+const LINHAS_RECIBO = [['Dízimo', 'Dízimos'], ['Oferta Especial', 'Ofertas especiais'], ['Oferta Evangelização', 'Ofertas p/ Sec. de Evangelização'], ['Doação', 'Doação'], ['Voto', 'Voto']];
+const OUTRAS_LINHAS = [['Oferta', 'Oferta do culto'], ['Oferta Missionária', 'Oferta missionária'], ['Campanha', 'Campanha'], ['Outros', 'Outros']];
+const rotuloTipo = t => ([...LINHAS_RECIBO, ...OUTRAS_LINHAS].find(l => l[0] === t) || [t, t])[1];
+const cabRecibo = () => { const g = IG(); return { nome: g.nome.replace(/^Igreja\s+/i, ''), extensao: g.extensao, desde: g.desde }; };
+const numRecibo = n => (n ? String(n).padStart(4, '0') : '');
+const proximoRecibo = () => Math.max(0, ...db.entradas.map(x => Number(x.numero) || 0)) + 1;
+const doRecibo = e => (e.recibo ? db.entradas.filter(x => x.recibo === e.recibo) : [e]);
+const dinheiroBR = v => Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// Aceita 150 | 150,5 | 1.500,00 | 1500.50 | R$ 20
+function lerValor(s) {
+  let t = String(s || '').replace(/R\$|\s/g, ''); if (!t) return 0;
+  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.'); else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
+  return /^\d+(\.\d+)?$/.test(t) ? Math.round(Number(t) * 100) / 100 : NaN;
+}
+const CSS_CAB = `* { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .cb { display: flex; align-items: center; gap: 11px; color: #1f4866; }
+  .cb img { width: 78px; height: 78px; }
+  .cb .n { flex: 1; padding-left: 11px; border-left: 1.5px solid #1f4866; font-family: Georgia, "Times New Roman", serif; line-height: 1.2; }
+  .cb .n b { display: block; font-size: 21px; font-weight: 700; text-transform: uppercase; } .cb .n span { font-size: 14px; text-transform: uppercase; }
+  .fx { display: flex; justify-content: center; position: relative; margin: 18px 0 22px; padding: 8px 14px; background: #cfe2ec; color: #1f4866; font-size: 18px; font-weight: 700; }
+  .fx small { position: absolute; right: 14px; font-size: 16px; }`;
+const htmlCab = (titulo, num = '') => {
+  const c = cabRecibo(), img = new URL('img/emblema-azul.png', location.href).href;
+  return `<header class="cb"><img src="${img}" alt=""><div class="n"><b>${esc(c.nome)}</b><b>${esc(c.extensao)}</b><span>Desde ${esc(c.desde)}</span></div></header><div class="fx"><span>${titulo}</span>${num ? `<small>${num}</small>` : ''}</div>`;
+};
+function imprimirRecibo(id) {
+  const e = db.entradas.find(x => x.id === id); if (!e) return;
+  const g = doRecibo(e), [a, m, d] = e.data.split('-');
+  const linhas = [...LINHAS_RECIBO, ...OUTRAS_LINHAS.filter(([t]) => g.some(x => x.tipo === t))];
+  imprimirHtml(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Recibo ${numRecibo(e.numero)}</title><style>
+  @page { size: A5 portrait; margin: 12mm; }
+  ${CSS_CAB}
+  body { margin: 0; font: 15px/1.35 "Segoe UI", Arial, sans-serif; color: #1f4866; }
+  .l { display: flex; align-items: baseline; gap: 7px; margin-bottom: 15px; }
+  .l i { flex: 1; min-width: 20px; min-height: 21px; padding: 0 5px; border-bottom: 1px solid #1f4866; font-style: normal; color: #111; }
+  .l i.v { flex: 0 0 108px; text-align: right; }
+  .t { justify-content: flex-end; font-weight: 700; } .t i { font-weight: 700; }
+  p { margin: 0 0 15px; } .d { text-align: right; margin-top: 24px; color: #111; }
+  .a { width: 64%; margin: 46px auto 0; padding-top: 4px; border-top: 1px solid #1f4866; text-align: center; } .a small { display: block; color: #111; }
+  </style></head><body>
+  ${htmlCab('TESOURARIA GERAL', e.numero ? 'Nº ' + numRecibo(e.numero) : '')}
+  <div class="l">Recebi de <i>${esc(e.nome || 'Anônimo')}</i></div>
+  <p>Referente a sua contribuição de:</p>
+  ${linhas.map(([t, r]) => { const x = g.find(y => y.tipo === t); return `<div class="l">${r} <i>${esc((x && x.obs) || '')}</i> R$ <i class="v">${x ? dinheiroBR(x.valor) : ''}</i></div>`; }).join('')}
+  <div class="l t">Total R$ <i class="v">${dinheiroBR(soma(g))}</i></div>
+  <div class="d">${d} / ${m} / ${a}</div>
+  <div class="a">${e.arrecadador ? `<small>${esc(e.arrecadador)}</small>` : ''}Assinatura do arrecadador</div>
+  </body></html>`);
+}
+function admFin() {
+  return `<form class="estreito" data-form="fin"><h2>Caixa e meta</h2>
+      ${campo('Saldo inicial do caixa (R$)', inp('saldoInicial', db.config.saldoInicial || 0, 'number', 'step="0.01"') + '<span class="hint">Quanto havia em caixa antes do primeiro lançamento.</span>')}
+      ${campo('Meta de entradas por mês (R$)', inp('meta', db.config.meta || 0, 'number', 'step="0.01" min="0"') + '<span class="hint">Aparece no resumo do financeiro. Use 0 para não ter meta.</span>')}
+      <button type="submit" class="btn primary">Salvar caixa e meta</button></form>`;
+}
+function excluirRecibo(id) {
+  const e = db.entradas.find(x => x.id === id); if (!e || !edita('financeiro')) return;
+  const g = doRecibo(e), q = `${e.numero ? `o recibo nº ${numRecibo(e.numero)}` : 'o lançamento'} de ${e.nome}, ${brl(soma(g))}`;
+  if (!confirm(`Excluir ${q}?`)) return;
+  const ids = new Set(g.map(x => x.id)); db.entradas = db.entradas.filter(x => !ids.has(x.id));
+  registrar('Excluiu recibo', `${numRecibo(e.numero)}, ${e.nome}, ${brl(soma(g))}`); salvar(); render(); toast('Recibo excluído.', 'ok');
+}
+
+/* ---------- Ajustes de um culto programado (só naquele dia) ----------
+   O culto continua identificado pela programação original (key), então o
+   registro e os recibos não se perdem quando o tipo ou o horário muda. */
+const CAMPOS_AJUSTE = ['cancelado', 'motivo', 'tipoNovo', 'nomeNovo', 'inicio', 'fim'];
+const ajustesDe = r => Object.fromEntries(CAMPOS_AJUSTE.filter(k => r && r[k]).map(k => [k, r[k]]));
+const temRegistro = r => !!r && ['dirigente', 'pregador', 'tema', 'presentes', 'visitantes', 'obs'].some(k => r[k] !== undefined && r[k] !== '');
+function ajustar(c) {
+  const r = db.cultos[c.key]; if (!r) return c;
+  const t = TIPOS_CULTO[r.tipoNovo], n = { ...c, programado: c.nome };
+  if (t) Object.assign(n, t, { tipo: r.tipoNovo });
+  if (r.nomeNovo) Object.assign(n, { nome: r.nomeNovo, curto: r.nomeNovo, cor: '#526171', cor2: '#526171' });
+  if (r.inicio) n.inicio = r.inicio;
+  if (r.fim) n.fim = r.fim;
+  n.cancelado = !!r.cancelado; n.motivo = r.motivo || '';
+  return n;
+}
+const cultosValidos = d => cultosDoDia(d).filter(c => !c.cancelado);
+function cabTela(titulo, num = '') {
+  const c = cabRecibo();
+  return `<header class="tl-cab"><img src="img/emblema-azul.png" alt=""><div class="tl-nome"><b>${esc(c.nome)}</b><b>${esc(c.extensao)}</b><span>Desde ${esc(c.desde)}</span></div></header><div class="tl-faixa"><span>${titulo}</span>${num ? `<small>${num}</small>` : ''}</div>`;
+}
+function abrirAjuste(key) {
+  const c = cultoPorKey(key); if (!c || !edita('cultos')) return;
+  const r = db.cultos[key] || {}, d = parse(c.data), atual = r.nomeNovo ? 'outro' : c.tipo;
+  const original = c.programado || c.nome, mudou = Object.keys(ajustesDe(r)).length > 0;
+  abrirModal({
+    titulo: 'Mudar a programação',
+    corpo: `<p class="muted">${DIAS[d.getDay()]}, ${fmtData(c.data)}. Programado: ${esc(original)}. A mudança vale só para este dia.</p>
+      <div class="escolha">
+        <label><input type="radio" name="tem" value="sim" ${c.cancelado ? '' : 'checked'}><span>Vai ter culto</span></label>
+        <label><input type="radio" name="tem" value="nao" ${c.cancelado ? 'checked' : ''}><span>Não vai ter culto</span></label>
+      </div>
+      <div id="ajSim" class="form-grid">
+        ${campo('Qual culto', sel('tipo', [...Object.entries(TIPOS_CULTO).map(([k, t]) => [k, t.nome]), ['outro', 'Outro, vou escrever o nome']], atual), 'full')}
+        ${campo('Nome do culto', inp('nomeNovo', r.nomeNovo || '', 'text', 'placeholder="Culto de Jovens"'), 'full')}
+        ${campo('Começa', inp('inicio', c.inicio, 'time', 'required'))}
+        ${campo('Termina', inp('fim', c.fim, 'time', 'required'))}
+      </div>
+      <div id="ajNao">${campo('Motivo, se quiser contar', inp('motivo', r.motivo || '', 'text', 'placeholder="Viagem, chuva, reforma no templo"'))}</div>`,
+    rodape: `${mudou ? '<button type="button" class="btn" data-mact="voltar">Voltar ao programado</button>' : ''}<span class="sp"></span><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn primary">Salvar mudança</button>`,
+    acoes: { voltar: () => { gravarAjuste(key, {}); toast(`Voltou para ${original}.`, 'ok'); fecharModal(); } },
+    aoAbrir: f => {
+      const ver = () => { const sim = f.tem.value === 'sim'; $('#ajSim').hidden = !sim; $('#ajNao').hidden = sim; f.nomeNovo.closest('.field').hidden = f.tipo.value !== 'outro'; };
+      $$('[name=tem], [name=tipo]', f).forEach(i => i.addEventListener('change', ver)); ver();
+      // Mudou o início: o término acompanha, com a mesma duração
+      const min = h => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5)), dura = min(c.fim) - min(c.inicio);
+      f.inicio.addEventListener('change', () => { if (!f.inicio.value) return; const t = Math.min(min(f.inicio.value) + dura, 1439); f.fim.value = `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; });
+    },
+    aoSalvar: f => {
+      if (f.tem === 'nao') { gravarAjuste(key, { cancelado: true, motivo: f.motivo.trim(), ...(r.tipoNovo ? { tipoNovo: r.tipoNovo } : {}), ...(r.nomeNovo ? { nomeNovo: r.nomeNovo } : {}) }); toast('Culto cancelado neste dia.', 'ok'); return; }
+      if (f.tipo === 'outro' && !f.nomeNovo.trim()) { toast('Escreva o nome do culto.', 'warn'); mForm.elements.nomeNovo.focus(); return false; }
+      if (f.fim <= f.inicio) { toast('O culto precisa terminar depois de começar.', 'warn'); return false; }
+      const [, tipoBase, h] = key.split('_'), fimBase = programadosDoDia(d).find(x => x.key === key).fim, a = {};
+      if (f.tipo === 'outro') a.nomeNovo = f.nomeNovo.trim(); else if (f.tipo !== tipoBase) a.tipoNovo = f.tipo;
+      if (f.inicio.replace(':', '') !== h) a.inicio = f.inicio;
+      if (f.fim !== fimBase) a.fim = f.fim;
+      gravarAjuste(key, a); toast('Programação mudada neste dia.', 'ok');
+    },
+  });
+}
+function gravarAjuste(key, a) {
+  const r = { ...(db.cultos[key] || {}) }; CAMPOS_AJUSTE.forEach(k => delete r[k]); Object.assign(r, a);
+  if (temRegistro(r) || Object.keys(a).length) db.cultos[key] = r; else delete db.cultos[key];
+  const c = cultoPorKey(key);
+  registrar(a.cancelado ? 'Cancelou culto' : 'Mudou a programação', `${c.nome} ${fmtDM(c.data)}`); salvar(); render();
+}
+
+/* ---------- Caixas de seleção próprias ----------
+   O <select> e a lista de nomes continuam sendo campos normais do formulário;
+   só a caixa que abre é desenhada aqui. */
+let caixa = null;
+function prepararListas(raiz) { $$('input[list]', raiz).forEach(c => { c.dataset.lista = c.getAttribute('list'); c.removeAttribute('list'); c.autocomplete = 'off'; }); }
+function fecharCaixa() { if (!caixa) return; caixa.el.remove(); caixa.campo.setAttribute('aria-expanded', 'false'); caixa.campo.removeAttribute('aria-activedescendant'); caixa = null; }
+function abrirCaixa(alvo) {
+  if (alvo.disabled) return;
+  fecharCaixa();
+  const lista = alvo.tagName !== 'SELECT';
+  const el = document.createElement('div'); el.className = 'caixa'; el.id = 'caixaOpcoes'; el.setAttribute('role', 'listbox');
+  (alvo.closest('dialog') || document.body).append(el);
+  caixa = { el, campo: alvo, lista, ops: [], i: -1, tecla: '', t: 0 };
+  if (lista) alvo.setAttribute('role', 'combobox');
+  alvo.setAttribute('aria-expanded', 'true'); alvo.setAttribute('aria-controls', 'caixaOpcoes');
+  encherCaixa(true);
+}
+function encherCaixa(primeira) {
+  const { el, campo: c, lista } = caixa;
+  if (lista) {
+    const q = norm(c.value), todas = [...(document.getElementById(c.dataset.lista) || { options: [] }).options].map(o => ({ v: o.value, t: o.value }));
+    // Ao abrir com um nome já escolhido, mostra todos; ao digitar, filtra
+    const inteira = primeira && todas.some(o => o.v === c.value);
+    // Primeiro quem começa com o texto, depois quem tem um sobrenome assim, depois o resto
+    const ordem = o => { const n = norm(o.t); return n.startsWith(q) ? 0 : n.includes(' ' + q) ? 1 : 2; };
+    caixa.ops = (q && !inteira ? todas.filter(o => norm(o.t).includes(q)).sort((a, b) => ordem(a) - ordem(b)) : todas).slice(0, 60);
+    // Nada fica marcado enquanto digita: Enter não pode trocar um visitante por um membro
+    caixa.i = caixa.ops.findIndex(o => o.v === c.value);
+  } else { caixa.ops = [...c.options].map(o => ({ v: o.value, t: o.textContent || 'Não informado', off: o.disabled })); caixa.i = c.selectedIndex; }
+  if (!caixa.ops.length) { if (!c.value.trim()) return fecharCaixa(); el.innerHTML = '<p>Ninguém com esse nome. Pode continuar assim mesmo.</p>'; return posicionarCaixa(); }
+  const porNome = lista ? new Map(db.membros.map(m => [m.nome, m])) : null;
+  el.innerHTML = caixa.ops.map((o, i) => { const m = porNome && porNome.get(o.v.replace(/ \([^)]*\)$/, '')); return `<div role="option" id="op${i}" data-op="${i}" aria-selected="${i === caixa.i}">${m ? `${avatar(m.nome, '', m.foto)}<span>${esc(o.t)}<small>${esc(m.cargo || '')}</small></span>` : `<span>${esc(o.t)}</span>`}${!lista && i === c.selectedIndex ? ic('check') : ''}</div>`; }).join('');
+  posicionarCaixa(); marcarCaixa(caixa.i);
+}
+function posicionarCaixa() {
+  const { el, campo: c } = caixa, r = c.getBoundingClientRect(), abaixo = innerHeight - r.bottom - 14, acima = r.top - 14, sobe = abaixo < 220 && acima > abaixo;
+  const larg = Math.min(Math.max(r.width, 200), innerWidth - 16);
+  Object.assign(el.style, { width: larg + 'px', left: Math.max(8, Math.min(r.left, innerWidth - larg - 8)) + 'px', maxHeight: Math.min(320, sobe ? acima : abaixo) + 'px', top: sobe ? 'auto' : r.bottom + 6 + 'px', bottom: sobe ? innerHeight - r.top + 6 + 'px' : 'auto' });
+}
+function marcarCaixa(i) {
+  caixa.i = i; const ops = $$('[data-op]', caixa.el); ops.forEach((o, k) => o.setAttribute('aria-selected', k === i));
+  if (ops[i]) { ops[i].scrollIntoView({ block: 'nearest' }); caixa.campo.setAttribute('aria-activedescendant', 'op' + i); } else caixa.campo.removeAttribute('aria-activedescendant');
+}
+function escolherCaixa(i) {
+  const o = caixa && caixa.ops[i], c = caixa && caixa.campo; if (!o || o.off) return;
+  const mudou = c.value !== o.v; c.value = o.v; fecharCaixa(); c.focus();
+  if (mudou) { c.dataset.pronto = '1'; c.dispatchEvent(new Event('input', { bubbles: true })); c.dispatchEvent(new Event('change', { bubbles: true })); delete c.dataset.pronto; }
+}
+document.addEventListener('mousedown', e => {
+  const op = e.target.closest('[data-op]'); if (op && caixa) { e.preventDefault(); return; }
+  if (caixa && e.target.closest('.caixa')) return;
+  const s = e.target.closest('select');
+  if (s && !s.disabled) { e.preventDefault(); s.focus(); if (caixa && caixa.campo === s) fecharCaixa(); else abrirCaixa(s); return; }
+  if (caixa && e.target !== caixa.campo) fecharCaixa();
+});
+document.addEventListener('click', e => {
+  const op = e.target.closest('[data-op]'); if (op && caixa) { e.stopPropagation(); escolherCaixa(Number(op.dataset.op)); return; }
+  const c = e.target.closest('input[data-lista]'); if (c && !caixa) abrirCaixa(c);
+}, true);
+document.addEventListener('focusin', e => {
+  const c = e.target;
+  if (caixa && c !== caixa.campo && !caixa.el.contains(c)) fecharCaixa();
+});
+document.addEventListener('input', e => { const c = e.target; if (!c.dataset || !c.dataset.lista || c.dataset.pronto) return; if (!caixa || caixa.campo !== c) abrirCaixa(c); if (caixa) encherCaixa(false); });
+document.addEventListener('keydown', e => {
+  const c = e.target; if (!c.matches || !c.matches('select, input[data-lista]')) return;
+  const aberta = caixa && caixa.campo === c, sele = c.tagName === 'SELECT';
+  if (!aberta) { if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || (sele && (e.key === 'Enter' || e.key === ' '))) { e.preventDefault(); abrirCaixa(c); } return; }
+  const n = caixa.ops.length;
+  if (e.key === 'ArrowDown') { e.preventDefault(); if (n) marcarCaixa((caixa.i + 1) % n); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); if (n) marcarCaixa((caixa.i - 1 + n) % n); }
+  else if (e.key === 'Enter' || (sele && e.key === ' ')) { e.preventDefault(); if (caixa.i >= 0) escolherCaixa(caixa.i); else fecharCaixa(); }
+  else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fecharCaixa(); }
+  else if (e.key === 'Tab') fecharCaixa();
+  else if (sele && e.key.length === 1) { e.preventDefault(); caixa.tecla = (Date.now() - caixa.t < 700 ? caixa.tecla : '') + norm(e.key); caixa.t = Date.now(); const k = caixa.ops.findIndex(o => norm(o.t).startsWith(caixa.tecla)); if (k >= 0) marcarCaixa(k); }
+}, true);
+addEventListener('resize', fecharCaixa);
+document.addEventListener('scroll', e => {
+  if (!caixa || caixa.el.contains(e.target)) return;
+  const r = caixa.campo.getBoundingClientRect();
+  if (r.bottom < 0 || r.top > innerHeight) fecharCaixa(); else posicionarCaixa();
+}, true);
+document.addEventListener('close', fecharCaixa, true);
 
 const ACT = {
   mesAnt: () => { ui.m--; if (ui.m < 0) { ui.m = 11; ui.y--; } render(); },
@@ -1476,10 +1910,13 @@ const ACT = {
   filtroDepto: d => { ui.f.depto = d.v; render(); },
   filtroEvt: d => { ui.f.evt = d.v; render(); },
   imprimir: () => window.print(),
+  imprimirRelatorio: () => imprimirHtml(htmlRelatorio()),
+  editarRelatorio: () => abrirRelatorio(),
   abrirCulto: d => abrirCulto(d.key),
+  lancarOferta: d => abrirOferta(d.lote),
   novaEntrada: d => abrirEntrada(null, d.tipo ? { tipo: d.tipo } : {}),
   editarEntrada: d => abrirEntrada(d.id),
-  excluirEntrada: d => { const e = db.entradas.find(x => x.id === d.id); if (e && edita('financeiro') && confirm(`Excluir ${e.tipo} de ${brl(e.valor)} (${e.nome})?`)) { db.entradas = db.entradas.filter(x => x.id !== d.id); registrar('Excluiu lançamento', `${e.tipo} ${brl(e.valor)} · ${e.nome}`); salvar(); render(); toast('Lançamento excluído.', 'ok'); } },
+  excluirEntrada: d => excluirRecibo(d.id),
   recibo: d => recibo(d.id),
   novaDespesa: () => abrirDespesa(null),
   editarDespesa: d => abrirDespesa(d.id),
@@ -1540,7 +1977,7 @@ const ACT = {
   },
   exportarCSV: () => {
     const rows = noMes(db.entradas, ui.y, ui.m).sort((a, b) => a.data.localeCompare(b.data));
-    const linhas = [['Data', 'Tipo', 'Nome', 'Culto', 'Forma', 'Valor'], ...rows.map(e => [fmtData(e.data), e.tipo, e.nome, nomeCulto(e.cultoKey), e.forma, Number(e.valor).toFixed(2).replace('.', ',')])];
+    const linhas = [['Recibo', 'Data', 'Tipo', 'Nome', 'Culto', 'Forma', 'Quantidade', 'Valor'], ...rows.map(e => [e.numero ? numRecibo(e.numero) : '', fmtData(e.data), rotuloTipo(e.tipo), e.nome, nomeCulto(e.cultoKey), e.forma, e.qtd || '', Number(e.valor).toFixed(2).replace('.', ',')])];
     const csv = '﻿' + linhas.map(l => l.map(c => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\r\n');
     baixar(`entradas-${prefixoMes(ui.y, ui.m)}.csv`, csv, 'text/csv;charset=utf-8'); toast('Planilha CSV gerada.', 'ok');
   },
@@ -1647,14 +2084,14 @@ const NAV = [
   ['painel', 'home', 'Início', ['painel']],
   ['cultos', 'calendar', 'Agenda', ['cultos', 'eventos']],
   ['membros', 'users', 'Membros', ['membros', 'membro']],
-  ['financeiro', 'wallet', 'Financeiro', ['financeiro', 'entradas', 'despesas', 'relatorios']],
-  ['igreja', 'church', 'Igreja', ['igreja', 'historia', 'patrimonio']],
+  ['financeiro', 'wallet', 'Financeiro', ['financeiro', 'entradas', 'ofertas', 'despesas', 'relatorios']],
+  ['igreja', 'church', 'Igreja', ['igreja', 'historia', 'biografia', 'patrimonio']],
   ['arquivos', 'folder', 'Arquivos', ['arquivos']],
   ['admin', 'shield', 'Administração', ['admin']],
 ];
 const ABAS = {
   agenda: [['cultos', 'Cultos'], ['eventos', 'Eventos']],
-  financeiro: [['financeiro', 'Resumo'], ['entradas', 'Entradas'], ['despesas', 'Despesas'], ['relatorios', 'Relatório']],
+  financeiro: [['financeiro', 'Resumo'], ['entradas', 'Dízimos'], ['ofertas', 'Ofertas'], ['despesas', 'Despesas'], ['relatorios', 'Relatório']],
   igreja: [['igreja', 'Informações'], ['historia', 'História'], ['patrimonio', 'Patrimônio']],
 };
 const ROTAS = {
@@ -1664,11 +2101,13 @@ const ROTAS = {
   membros:    { t: 'Membros', v: vMembros, part: tabMembros },
   membro:     { t: 'Membro', v: () => vPerfil(rotaParam) },
   financeiro: { t: 'Financeiro', v: vFinanceiro },
-  entradas:   { t: 'Entradas', v: vEntradas, part: tabEntradas },
+  entradas:   { t: 'Dízimos', v: vEntradas, part: tabEntradas },
+  ofertas:    { t: 'Ofertas', v: vOfertas, part: tabOfertas },
   despesas:   { t: 'Despesas', v: vDespesas, part: tabDespesas },
   relatorios: { t: 'Relatório', v: vRelatorios },
   igreja:     { t: 'Igreja', v: vIgreja },
   historia:   { t: 'História da igreja', v: vHistoria },
+  biografia:  { t: 'Relatório da história', v: vBiografia },
   patrimonio: { t: 'Patrimônio', v: vPatrimonio, part: tabPatrimonio },
   arquivos:   { t: 'Arquivos', v: vArquivos },
   config:     { t: 'Configurações', v: vConfig },

@@ -1,7 +1,7 @@
 /* Service worker: deixa o site instalável e abre mais rápido.
    Estratégia "rede primeiro": sempre tenta a versão mais nova; sem internet usa o cache. */
-const CACHE = 'ad-oriximina-v5';
-const BASICO = ['./', 'index.html', 'css/style.css', 'js/app.js', 'js/firebase-config.js', 'js/pasta.js', 'img/logo.png', 'img/igreja.jpg', 'img/emblema.png', 'img/icons/icon-192.png', 'img/icons/icon-512.png'];
+const CACHE = 'ad-oriximina-v6';
+const BASICO = ['./', 'index.html', 'css/style.css', 'js/app.js', 'js/firebase-config.js', 'js/pasta.js', 'img/logo.png', 'img/igreja.jpg', 'img/emblema.png', 'img/emblema-azul.png', 'img/icons/icon-192.png', 'img/icons/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASICO)).catch(() => {}));

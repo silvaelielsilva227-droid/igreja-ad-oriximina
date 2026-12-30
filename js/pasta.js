@@ -145,7 +145,7 @@ function montar(d) {
       const f = bytes(mb.foto); if (f) add([...base, `Foto.${f.ext}`], f.u);
       if (d.pode.financeiro) {
         const c = d.entradas.filter(x => x.membroId === mb.id).sort((a, b) => a.data.localeCompare(b.data));
-        if (c.length) add([...base, 'Dízimos e ofertas.csv'], csv([['Data', 'Tipo', 'Forma', 'Valor'], ...c.map(x => [dataBR(x.data), x.tipo, x.forma, dinheiro(x.valor)])]));
+        if (c.length) add([...base, 'Dízimos e ofertas.csv'], csv([['Recibo', 'Data', 'Tipo', 'Forma', 'Valor'], ...c.map(x => [x.numero ? String(x.numero).padStart(4, '0') : '', dataBR(x.data), x.tipo, x.forma, dinheiro(x.valor)])]));
       }
     });
     add(['Membros', 'Lista de membros.csv'], csv([['Nome', 'Cargo', 'Departamento', 'Telefone', 'Nascimento', 'Batismo', 'Situação'], ...[...d.membros].sort((a, b) => a.nome.localeCompare(b.nome)).map(m => [m.nome, m.cargo, m.departamento, m.telefone, dataBR(m.nascimento), dataBR(m.batismo), m.ativo !== false ? 'Ativo' : 'Inativo'])]));
@@ -153,9 +153,9 @@ function montar(d) {
   // História da igreja
   ['Patrimônio', 'Financeiro', 'Cultos', 'Eventos', 'Backup'].forEach(x => pastas.push([x]));
   const origem = d.historia.find(h => h.tipo === 'origem'), past = d.historia.filter(h => h.tipo === 'pastor').sort((a, b) => String(a.inicio).localeCompare(String(b.inicio)));
-  const fatos = d.historia.filter(h => h.tipo !== 'origem' && h.tipo !== 'pastor').sort((a, b) => a.data.localeCompare(b.data));
+  const fatos = d.historia.filter(h => !['origem', 'pastor', 'relatorio'].includes(h.tipo)).sort((a, b) => a.data.localeCompare(b.data));
   const nomesP = x => [x.nome && 'Pastor ' + x.nome, x.pastora && 'Pastora ' + x.pastora].filter(Boolean).join(' e ');
-  const tempo = x => (x.inicio && x.fim ? `De ${x.inicio} a ${x.fim}` : x.inicio ? `Desde ${x.inicio}` : x.fim ? `Até ${x.fim}` : '');
+  const tempo = x => (x.inicio && x.fim ? `De ${d.dataTexto(x.inicio)} a ${d.dataTexto(x.fim)}` : x.inicio ? `Desde ${d.dataTexto(x.inicio)}` : x.fim ? `Até ${d.dataTexto(x.fim)}` : '');
   const g = d.igreja, RH = 'História da igreja';
   pastas.push([RH]);
   const guardarH = (h, desejado, arquivo, html) => {
@@ -168,6 +168,7 @@ function montar(d) {
   fatos.forEach(h => guardarH(h, `${h.data} ${h.titulo}`, 'Relato.html', foto => pagina(h.titulo, `<h1>${e(h.titulo)}</h1><p class="sub">${dataBR(h.data)}</p>${foto}<p>${e(h.texto)}</p>`)));
   const fo = origem && bytes(origem.foto); if (fo) add([RH, `Como tudo começou.${fo.ext}`], fo.u);
   add([RH, 'História da igreja.html'], pagina('História da igreja', `<h1>${e(g.nome)}</h1><p class="sub">${e(g.extensao)}, desde ${e(g.desde)}</p><h2>Como tudo começou</h2>${fo ? `<img src="Como tudo começou.${fo.ext}" alt="">` : ''}<p>${origem ? e(origem.texto) : 'Ainda não foi escrito.'}</p>${past.length ? '<h2>Pastores e pastoras</h2>' + past.map(x => `<h3>${e(nomesP(x))}</h3><p class="sub">${e(tempo(x))}</p><p>${e(x.texto)}</p>`).join('') : ''}${fatos.length ? '<h2>Momentos marcantes</h2>' + fatos.map(h => `<h3>${dataBR(h.data)}: ${e(h.titulo)}</h3><p>${e(h.texto)}</p>`).join('') : ''}`));
+  if (d.relatorio) add([RH, 'Relatório da história.html'], d.relatorio);
   // Patrimônio
   if (d.patrimonio) {
     const n3 = n => String(n || 0).padStart(3, '0'), it = [...d.patrimonio].sort((a, b) => a.numero - b.numero);
@@ -179,7 +180,7 @@ function montar(d) {
   Object.keys(d.cultos).forEach(k => { (porMes[mes(k)] = porMes[mes(k)] || []).push(k); });
   new Set([...Object.keys(porMes), ...(indice.cultos || [])]).forEach(m => {
     const [a, n] = pMes(m);
-    add(['Cultos', a, `${n}.csv`], csv([['Data', 'Culto', 'Dirigente', 'Pregador', 'Tema', 'Presentes', 'Visitantes', 'Observações'], ...(porMes[m] || []).sort().map(k => { const r = d.cultos[k]; return [dataBR(k.slice(0, 10)), d.nomeCulto(k), r.dirigente, r.pregador, r.tema, r.presentes, r.visitantes, r.obs]; })]));
+    add(['Cultos', a, `${n}.csv`], csv([['Data', 'Culto', 'Dirigente', 'Pregador', 'Tema', 'Presentes', 'Visitantes', 'Observações'], ...(porMes[m] || []).sort().map(k => { const r = d.cultos[k]; return [dataBR(k.slice(0, 10)), d.nomeCulto(k) + (r.cancelado ? ' (não houve)' : ''), r.dirigente, r.pregador, r.tema, r.presentes, r.visitantes, r.obs || r.motivo]; })]));
   });
   indice.cultos = [...new Set([...Object.keys(porMes), ...(indice.cultos || [])])];
   add(['Eventos', 'Eventos.csv'], csv([['Data', 'Início', 'Término', 'Evento', 'Local', 'Responsável', 'Descrição'], ...[...d.eventos].sort((a, b) => a.data.localeCompare(b.data)).map(x => [dataBR(x.data), x.inicio, x.fim, x.titulo, x.local, x.responsavel, x.descricao])]));
@@ -191,7 +192,7 @@ function montar(d) {
       const [a, n] = pMes(m), en = d.entradas.filter(x => mes(x.data) === m).sort((x, y) => x.data.localeCompare(y.data)), de = d.despesas.filter(x => mes(x.data) === m).sort((x, y) => x.data.localeCompare(y.data));
       const s = l => l.reduce((t, x) => t + (Number(x.valor) || 0), 0), grupo = (l, k) => Object.entries(l.reduce((o, x) => { o[x[k]] = (o[x[k]] || 0) + Number(x.valor); return o; }, {}));
       const tab = (l, k) => `<table>${grupo(l, k).map(([r, v]) => `<tr><th>${e(r)}</th><td class="n">R$ ${dinheiro(v)}</td></tr>`).join('')}<tr><th>Total</th><td class="n"><b>R$ ${dinheiro(s(l))}</b></td></tr></table>`;
-      add(['Financeiro', a, n, 'Entradas.csv'], csv([['Data', 'Tipo', 'Nome', 'Culto', 'Forma', 'Valor', 'Observação'], ...en.map(x => [dataBR(x.data), x.tipo, x.nome, d.nomeCulto(x.cultoKey), x.forma, dinheiro(x.valor), x.obs])]));
+      add(['Financeiro', a, n, 'Entradas.csv'], csv([['Recibo', 'Data', 'Tipo', 'Nome', 'Culto', 'Forma', 'Quantidade', 'Valor', 'Observação'], ...en.map(x => [x.numero ? String(x.numero).padStart(4, '0') : '', dataBR(x.data), x.tipo, x.nome, d.nomeCulto(x.cultoKey), x.forma, x.qtd || '', dinheiro(x.valor), x.obs])]));
       add(['Financeiro', a, n, 'Despesas.csv'], csv([['Data', 'Categoria', 'Descrição', 'Forma', 'Valor'], ...de.map(x => [dataBR(x.data), x.categoria, x.descricao, x.forma, dinheiro(x.valor)])]));
       add(['Financeiro', a, n, 'Resumo do mês.html'], pagina(`Financeiro ${n} ${a}`, `<h1>${n.slice(3)} de ${a}</h1><p class="sub">Resultado do mês: R$ ${dinheiro(s(en) - s(de))}</p><h2>Entradas</h2>${tab(en, 'tipo')}<h2>Saídas</h2>${tab(de, 'categoria')}`));
     });
