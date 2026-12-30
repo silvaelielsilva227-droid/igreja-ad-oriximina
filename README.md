@@ -22,3 +22,10 @@ nunca apaga nada da pasta.
 ## Tecnologia
 HTML, CSS e JavaScript puro · Firebase Authentication + Cloud Firestore ·
 Electron (Windows) e Capacitor (Android) gerados pelo GitHub Actions.
+
+## Publicar uma mudança
+1. Rode `node ferramentas/versao.js 2.2.0 "O que mudou"`, sempre com um número maior que o anterior.
+2. Envie para o GitHub. Os aplicativos são gerados e testados, e só então a versão é publicada.
+3. Quem já tem o aplicativo vê a mensagem ao abrir e atualiza sem reinstalar nem perder dados.
+
+Mudanças em `desktop/` ou `mobile/` (a "casca" do aplicativo) só chegam instalando de novo.

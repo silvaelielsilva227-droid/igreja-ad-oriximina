@@ -4,14 +4,28 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['index.html', 'css/**', 'js/**', 'img/**', 'fonts/**', 'ferramentas/**', 'desktop/**', 'mobile/**', '.github/workflows/apps.yml']
+    paths: ['index.html', 'css/**', 'js/**', 'img/**', 'fonts/**', 'versao.json', 'desktop/**', 'mobile/**', '.github/workflows/apps.yml']
 
 permissions:
   contents: write
 
 jobs:
+  versao:
+    name: Conferir a versão
+    runs-on: ubuntu-latest
+    outputs:
+      v: ${{ steps.v.outputs.v }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          V=$(node ferramentas/versao.js --conferir)
+          if [ -n "$(git ls-remote --tags origin "refs/tags/apps-v$V")" ]; then echo "::error::A versão $V já foi publicada. Rode ferramentas/versao.js com um número maior."; exit 1; fi
+          echo "v=$V" >> "$GITHUB_OUTPUT"
+
   windows:
     name: App Windows (.exe)
+    needs: versao
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,7 +37,7 @@ jobs:
         run: |
           cp img/icons/icon-512.png desktop/icon.png
           node ferramentas/empacotar.js desktop/sistema
-          cd desktop && npm version 2.0.${{ github.run_number }} --no-git-tag-version
+          cd desktop && npm version ${{ needs.versao.outputs.v }} --no-git-tag-version
       - name: Instalar dependências
         working-directory: desktop
         run: npm install --no-audit --no-fund
@@ -37,6 +51,7 @@ jobs:
 
   android:
     name: App Android (.apk)
+    needs: versao
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -56,7 +71,7 @@ jobs:
         working-directory: mobile
         run: |
           npx cap add android
-          sed -i 's/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName "1.0"/versionName "2.0.${{ github.run_number }}"/' android/app/build.gradle
+          sed -i 's/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName "1.0"/versionName "${{ needs.versao.outputs.v }}"/' android/app/build.gradle
           grep version android/app/build.gradle
       - name: Ícones do app
         working-directory: mobile
@@ -119,9 +134,34 @@ jobs:
           name: android
           path: AD-Oriximina.apk
 
+  teste-android:
+    name: Testar o app num Android
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: android
+      - name: Liberar a aceleração do emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: adb install -r AD-Oriximina.apk && node ferramentas/teste-android.js
+
   publicar:
     name: Publicar na página de downloads
-    needs: [windows, android]
+    needs: [versao, windows, teste-android]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -130,8 +170,8 @@ jobs:
           merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: apps-v2.0.${{ github.run_number }}
-          name: Apps AD Oriximiná v2.0.${{ github.run_number }}
+          tag_name: apps-v${{ needs.versao.outputs.v }}
+          name: Apps AD Oriximiná v${{ needs.versao.outputs.v }}
           make_latest: true
           files: saida/*
           body: |
@@ -141,6 +181,7 @@ jobs:
             - **Android:** `AD-Oriximina.apk` — no celular, permita "instalar apps de fontes desconhecidas".
 
             A pasta **AD Oriximiná** é criada em Documentos junto com a instalação.
-            No Android, desinstale a versão anterior antes de instalar esta (os dados ficam na nuvem).
+            Quem já tem a versão 2.1.0 ou mais nova não precisa baixar nada: o aplicativo avisa e atualiza sozinho.
+            No Android, quem tem uma versão anterior à 2.1.0 precisa desinstalar antes de instalar esta (os dados ficam na nuvem).
 
             O sistema vai dentro do aplicativo. A internet é usada para entrar e para sincronizar os dados.

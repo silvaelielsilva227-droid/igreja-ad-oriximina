@@ -11,3 +11,10 @@ contextBridge.exposeInMainWorld('adPasta', {
   listar: p => chamar('listar', p),
   abrir: p => chamar('abrir', p),
 });
+
+const atualiza = (acao, ...args) => ipcRenderer.invoke('atualiza', acao, ...args);
+contextBridge.exposeInMainWorld('adAtualiza', {
+  gravar: (versao, p, dados) => atualiza('gravar', versao, p, dados),
+  ativar: versao => atualiza('ativar', versao),
+  abriu: () => atualiza('abriu'),
+});

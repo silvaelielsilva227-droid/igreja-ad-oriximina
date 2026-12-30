@@ -12,7 +12,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="AD Oriximiná">
-  <link rel="stylesheet" href="css/style.css?v=5.2">
+  <link rel="stylesheet" href="css/style.css?v=5.3">
 </head>
 <body>
   <!-- Login -->
@@ -57,6 +57,13 @@
   <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
   <div class="tip" id="tip" role="tooltip"></div>
 
-  <script type="module" src="js/app.js?v=5.2"></script>
+  <script>
+    // Se uma atualização vier com defeito e não abrir, o app do Android volta para a versão instalada
+    if (window.Capacitor && Capacitor.nativePromise) setTimeout(async () => {
+      if (window.__abriu || /^public$/.test((await Capacitor.nativePromise('WebView', 'getServerBasePath', {})).path)) return;
+      Capacitor.nativePromise('WebView', 'setServerAssetPath', { path: 'public' }); Capacitor.nativePromise('WebView', 'persistServerBasePath', {});
+    }, 25000);
+  </script>
+  <script type="module" src="js/app.js?v=5.3"></script>
 </body>
 </html>

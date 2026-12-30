@@ -1,0 +1,31 @@
+{
+ "versao": "2.1.0",
+ "novidades": [
+  "O aplicativo avisa quando tem versão nova e atualiza sozinho",
+  "Editar cada parte do relatório da história",
+  "O arrecadador do recibo vem com o nome do tesoureiro"
+ ],
+ "arquivos": {
+  "index.html": "e7498ce47f1a6fb5a058747bc5181b7c5bdaeb2ea0bf984be1ba9a8eb906351a",
+  "css/style.css": "bb9c9f05f3fd18d97b4895e510480cab5c34ed8e67b83c49ee8496d0db971bff",
+  "js/app.js": "5581b9ea9f5d559eb18d341a0daddef81fea2a213cfade818037f2f26fb5da2b",
+  "js/atualizar.js": "a97ec562c893f447101c47cb5dc718134056949901a517886d876f48e831b2fd",
+  "js/firebase/firebase-app.js": "51c7e6d4d04712c107f737df6169490de69dcc3833ebf988e536994b98eff460",
+  "js/firebase/firebase-auth.js": "1c1b9ea1bd9ece91a2a4397c7334b1f0f94b65fca84529b7e6f9ba9a60c49b1f",
+  "js/firebase/firebase-firestore.js": "0366e74c38a107145013a4ae806c170f9309057ff5405f3cf908adcb0826d9bb",
+  "js/firebase-config.js": "918612bfd641e6fcb03e7b1fcd3af1ad31bfc58390e6b68e963f56e2714cdf13",
+  "js/pasta.js": "4fb167d90a7a2f2851cf66b05b91cc535ea2475af86f6be50e718c713715d792",
+  "img/emblema-azul.png": "aab44ba13d90ceb508ea85d5497ab22fb4e34ce9368832abda68f6c772520058",
+  "img/emblema.png": "6267671c31266f41dbdef725c36045262e9d0bd05134b0b1ca4e956862fcb36f",
+  "img/icons/apple-touch-icon.png": "858b45403443ff2580c4c44d00df17544ab681ef8f82bc6cdf5c250cb549ff6f",
+  "img/icons/icon-1024.png": "da21678be72bbeacb8d3501ab2b407bb1d9130fdef60da84f484f6daf4029829",
+  "img/icons/icon-192.png": "fb2eda3b505b6f9b90115bf8f84e1e7d2c3229324f5a0e6fa4142f7039e8a053",
+  "img/icons/icon-512.png": "602696732ab087eee4f472f279ac2315737710d633e7bbf1c90f5db6c360be19",
+  "img/icons/icon-bg-1024.png": "a7aa7d1bd378097c913249563c3b03fd0123d51a1c7ec9fdf3ff0b8716663c44",
+  "img/icons/maskable-512.png": "21944a9be8ff5c38655a1a9dbdc72d340ea60e8c2f9287c9beef70e464cf6d4a",
+  "img/igreja.jpg": "ae1800e6c8bd9f19c98043a4ed2f27bce121466706f7e4493012e1874d72baf3",
+  "img/logo.png": "9c77fa361b47821d4dd98e671b8b33744bd4160d6522f60f9a4fcbb9eecf12cf",
+  "fonts/libre-franklin-ext.woff2": "61216d8e3efe8c5a26861f8b92dc9a922645c662da95c37bf787a4a774a5c8d5",
+  "fonts/libre-franklin.woff2": "52e605852c72cc2df1473df1fb7f26a3a0be58e31835bc8f33f29b1918c82cbd"
+ }
+}

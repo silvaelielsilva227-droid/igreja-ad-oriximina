@@ -15,6 +15,7 @@ import {
 } from './firebase/firebase-firestore.js';
 import { FIREBASE_CONFIG } from './firebase-config.js';
 import * as Pasta from './pasta.js?v=4.5';
+import * as Atualizar from './atualizar.js';
 
 const fbApp = initializeApp(FIREBASE_CONFIG);
 const auth = getAuth(fbApp);
@@ -999,8 +1000,10 @@ function vConfig() {
       ${temForma('password') ? `<form data-form="senha"><h2>Trocar a senha</h2>${campo('Senha atual', pwField('atual', 'current-password', 'required'))}${campo('Nova senha, com 6 letras ou mais', pwField('nova', 'new-password', 'required'))}${campo('Repita a nova senha', pwField('nova2', 'new-password', 'required'))}<button class="btn primary" type="submit">Trocar senha</button></form>` : `<form data-form="criarSenha"><h2>Criar uma senha</h2>${campo('Senha, com 6 letras ou mais', pwField('nova', 'new-password', 'required'))}${campo('Repita a senha', pwField('nova2', 'new-password', 'required'))}<button class="btn primary" type="submit">Criar senha</button></form>`}</div>${formasDeEntrar()}`,
     avisos: () => `<form data-form="notif" class="estreito"><h2>Avisos de culto e evento</h2><label class="switch"><input type="checkbox" name="notifNav" ${prefs.notifNav ? 'checked' : ''}> Mostrar aviso na tela do computador</label>${perm === 'denied' ? '<p class="aviso">Os avisos estão bloqueados neste aparelho.</p>' : ''}${campo('Quando avisar', sel('antecedencia', [[15, '15 minutos antes'], [30, '30 minutos antes'], [60, '1 hora antes'], [120, '2 horas antes'], [1440, '1 dia antes']], prefs.antecedencia))}<p class="muted">Os avisos aparecem enquanto o sistema está aberto.</p><div class="toolbar"><button type="submit" class="btn primary">Salvar avisos</button><button type="button" class="btn" data-act="testarNotif">Testar</button></div></form>`,
     aparencia: () => `<section class="estreito"><h2>Tema</h2><div class="seg-c"><button class="${prefs.tema !== 'dark' ? 'on' : ''}" data-act="tema" data-v="light">Claro</button><button class="${prefs.tema === 'dark' ? 'on' : ''}" data-act="tema" data-v="dark">Escuro</button></div><h2>Menu lateral</h2><div class="seg-c">${[['aberta', 'Aberto'], ['mini', 'Só ícones'], ['oculta', 'Escondido']].map(([v, l]) => `<button class="${prefs.sidebar === v ? 'on' : ''}" data-act="sidebarModo" data-v="${v}">${l}</button>`).join('')}</div></section>`,
+    aplicativo: () => `<section class="estreito"><h2>Versão do aplicativo</h2><p id="verAtual" class="muted">Verificando…</p><p class="muted">Quando sai uma versão nova, o aplicativo avisa ao abrir. Ao atualizar, você continua conectado e não perde nada.</p><button class="btn primary" data-act="procurarAtualizacao">Procurar atualização</button></section>`,
   }[guia]();
-  return `${cab('Configurações')}<nav class="abas">${[['conta', 'Minha conta'], ['avisos', 'Avisos'], ['aparencia', 'Aparência']].map(([k, l]) => `<button class="${guia === k ? 'on' : ''}" data-act="cfgAba" data-v="${k}">${l}</button>`).join('')}</nav>${corpo}`;
+  if (guia === 'aplicativo') Atualizar.atual().then(v => { const e = $('#verAtual'); if (e) e.textContent = `Você está usando a versão ${v.versao}.`; }).catch(() => {});
+  return `${cab('Configurações')}<nav class="abas">${[['conta', 'Minha conta'], ['avisos', 'Avisos'], ['aparencia', 'Aparência'], ...(Atualizar.disponivel() ? [['aplicativo', 'Aplicativo']] : [])].map(([k, l]) => `<button class="${guia === k ? 'on' : ''}" data-act="cfgAba" data-v="${k}">${l}</button>`).join('')}</nav>${corpo}`;
 }
 
 /* =====================================================================
@@ -1975,6 +1978,7 @@ const ACT = {
   imprimir: () => window.print(),
   imprimirRelatorio: () => imprimirHtml(htmlRelatorio()),
   editarRelatorio: d => abrirRelatorio(d.k),
+  procurarAtualizacao: () => verAtualizacao(true),
   abrirCulto: d => abrirCulto(d.key),
   lancarOferta: d => abrirOferta(d.lote),
   novaEntrada: d => abrirEntrada(null, d.tipo ? { tipo: d.tipo } : {}),
@@ -2411,6 +2415,38 @@ $('#backdrop').addEventListener('click', () => document.body.classList.remove('m
 const verCaps = e => { const c = $('#authCaps'); if (c && e.getModifierState && e.target.closest('.pw')) c.hidden = !e.getModifierState('CapsLock'); };
 document.addEventListener('keydown', verCaps); document.addEventListener('keyup', verCaps);
 
+/* ---------- Atualização do aplicativo ---------- */
+let ultimaBusca = 0;
+async function verAtualizacao(pedido) {
+  if (!Atualizar.disponivel()) return;
+  ultimaBusca = Date.now();
+  let nova;
+  try { nova = await Atualizar.procurar(); }
+  catch (e) { console.warn('Atualização', e.message); if (pedido) toast('Não consegui verificar agora. Confira a internet e tente de novo.', 'warn'); return; }
+  if (!nova) { if (pedido) toast('Você já está na versão mais nova.', 'ok'); return; }
+  // Não interrompe quem está preenchendo alguma coisa
+  if (!pedido && modal.open) { modal.addEventListener('close', () => setTimeout(() => { if (!modal.open) avisarAtualizacao(nova); }, 600), { once: true }); return; }
+  avisarAtualizacao(nova);
+}
+function avisarAtualizacao(nova) {
+  abrirModal({
+    titulo: 'Precisa atualizar o aplicativo',
+    corpo: `<p>Saiu a versão ${esc(nova.versao)}. O que mudou:</p><ul class="novid">${(nova.novidades || []).map(n => `<li>${esc(n)}</li>`).join('')}</ul><p class="muted">Você continua conectado e não perde nada.</p><progress id="atProg" max="1" value="0" hidden></progress><p id="atErro" class="aviso" role="alert" hidden>Não deu para atualizar agora. Nada mudou no seu aplicativo. Confira a internet e tente de novo.</p>`,
+    rodape: '<button type="button" class="btn" data-close>Depois</button><span class="sp"></span><button type="submit" class="btn primary">Atualizar agora</button>',
+    aoSalvar: async () => {
+      const b = $('#modalFoot [type=submit]'), pr = $('#atProg'); if (b.disabled) return false;
+      b.disabled = true; b.textContent = 'Atualizando…'; pr.hidden = false; $('#atErro').hidden = true;
+      try { await Atualizar.aplicar(nova, x => { pr.value = x; }); b.textContent = 'Abrindo…'; }
+      catch (e) { console.warn('Atualização', e.message); b.disabled = false; b.textContent = 'Tentar de novo'; pr.hidden = true; $('#atErro').hidden = false; }
+      return false;
+    },
+  });
+}
+if (Atualizar.disponivel()) {
+  const talvez = () => { if (document.visibilityState === 'visible' && navigator.onLine && Date.now() - ultimaBusca > 6 * 3600000) verAtualizacao(); };
+  setTimeout(() => { if (!ultimaBusca) verAtualizacao(); }, 4000); setInterval(talvez, 1800000); addEventListener('online', talvez); document.addEventListener('visibilitychange', talvez);
+}
+
 /* ---------- Início ---------- */
 $$('[data-ic]').forEach(el => { el.innerHTML = ic(el.dataset.ic); });
 aplicarTema();
@@ -2422,4 +2458,5 @@ onAuthStateChanged(auth, user => {
 });
 if (!noAplicativo() && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 setInterval(verificarAlertas, 30000);
+Atualizar.abriuBem().catch(e => console.warn('Atualização', e.message));
 setInterval(() => { if (usuario && rotaAtual === 'painel' && document.visibilityState === 'visible') agendarRender(); }, 60000);

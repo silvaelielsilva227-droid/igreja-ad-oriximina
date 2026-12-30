@@ -50,7 +50,7 @@ const temCelular = () => !!(window.Capacitor && window.Capacitor.nativePromise &
 let raizCel = NOME_RAIZ;
 const fsCel = (metodo, o) => window.Capacitor.nativePromise('Filesystem', metodo, { directory: 'DOCUMENTS', ...o });
 const onde = p => [raizCel, ...p].join('/');
-const base64 = u => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
+export const base64 = u => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
 const celular = {
   async criar(p) { try { await fsCel('mkdir', { path: onde(p), recursive: true }); } catch (e) { if (!/exist/i.test(e.message || '')) throw e; } },
   gravar: (p, dados) => fsCel('writeFile', { path: onde(p), recursive: true, ...(typeof dados === 'string' ? { data: dados, encoding: 'utf8' } : { data: base64(dados) }) }),

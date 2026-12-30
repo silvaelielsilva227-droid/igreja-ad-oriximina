@@ -7,13 +7,46 @@ const fsSync = require('fs');
 const arq = require('./arquivos');
 
 // O sistema vai dentro do programa (pasta "sistema"); só os dados vêm do Firebase
-const SITE = 'app://sistema/', ARQUIVOS = path.join(__dirname, 'sistema');
+const SITE = 'app://sistema/', ORIGINAL = path.join(__dirname, 'sistema');
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
-function servir(req) {
-  const u = new URL(req.url), alvo = path.join(ARQUIVOS, decodeURIComponent(u.pathname === '/' ? '/index.html' : u.pathname));
-  if (u.host !== 'sistema' || !alvo.startsWith(ARQUIVOS + path.sep) || !fsSync.existsSync(alvo)) return new Response('Não encontrado', { status: 404 });
-  return net.fetch(pathToFileURL(alvo).toString());
+async function servir(req) {
+  const u = new URL(req.url), alvo = path.join(usando, decodeURIComponent(u.pathname === '/' ? '/index.html' : u.pathname));
+  if (u.host !== 'sistema' || !alvo.startsWith(usando + path.sep) || !fsSync.existsSync(alvo)) return new Response('Não encontrado', { status: 404 });
+  // Sem guardar cópia: depois de atualizar, tudo tem de vir da versão nova
+  const r = await net.fetch(pathToFileURL(alvo).toString());
+  return new Response(r.body, { headers: { 'Content-Type': r.headers.get('Content-Type') || 'application/octet-stream', 'Cache-Control': 'no-store' } });
 }
+
+/* ---------- Atualização ----------
+   A versão nova fica em userData/sistema-X.Y.Z. Se ela não abrir direito, volta a que veio instalada. */
+let usando = ORIGINAL, vigia = null;
+const VERSAO = /^\d+\.\d+\.\d+$/, fichaAtual = () => path.join(app.getPath('userData'), 'atualizacao.json');
+const pastaDe = v => { if (!VERSAO.test(v)) throw new Error('Versão inválida.'); return path.join(app.getPath('userData'), 'sistema-' + v); };
+const lerJson = p => { try { return JSON.parse(fsSync.readFileSync(p, 'utf8')); } catch (e) { return null; } };
+const maisNova = (a, b) => { const [x, y] = [a, b].map(v => v.split('.').map(Number)); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
+function escolherVersao() {
+  const f = lerJson(fichaAtual()), original = (lerJson(path.join(ORIGINAL, 'versao.json')) || {}).versao || '0.0.0';
+  usando = f && VERSAO.test(f.versao) && maisNova(f.versao, original) && fsSync.existsSync(path.join(pastaDe(f.versao), 'versao.json')) ? pastaDe(f.versao) : ORIGINAL;
+}
+function vigiar() {
+  clearTimeout(vigia); if (usando === ORIGINAL) return;
+  vigia = setTimeout(() => { fsSync.rmSync(fichaAtual(), { force: true }); usando = ORIGINAL; if (win) win.loadURL(SITE); }, 25000);
+}
+const ATUALIZA = {
+  gravar(v, p, dados) {
+    const base = pastaDe(v), alvo = path.join(base, String(p)); if (!alvo.startsWith(base + path.sep)) throw new Error('Caminho inválido.');
+    fsSync.mkdirSync(path.dirname(alvo), { recursive: true }); fsSync.writeFileSync(alvo, Buffer.from(dados));
+  },
+  async ativar(v) {
+    if (!fsSync.existsSync(path.join(pastaDe(v), 'versao.json'))) throw new Error('Versão incompleta.');
+    fsSync.writeFileSync(fichaAtual(), JSON.stringify({ versao: v })); usando = pastaDe(v);
+    await win.webContents.session.clearCache(); vigiar(); setTimeout(() => win.loadURL(SITE), 50);
+  },
+  abriu() {
+    clearTimeout(vigia); const base = app.getPath('userData');
+    for (const n of fsSync.readdirSync(base)) if (/^sistema-\d+\.\d+\.\d+$/.test(n) && path.join(base, n) !== usando) fsSync.rmSync(path.join(base, n), { recursive: true, force: true });
+  },
+};
 const NOME_PASTA = 'AD Oriximiná';
 let win = null;
 
@@ -44,12 +77,14 @@ const ACOES = {
     if (s.isDirectory() || arq.ABRIVEIS.test(alvo)) await shell.openPath(alvo); else shell.showItemInFolder(alvo);
   },
 };
-ipcMain.handle('pasta', (ev, acao, ...args) => {
+const responder = acoes => (ev, acao, ...args) => {
   // Só a página do sistema pode mexer na pasta
   if (!ev.senderFrame || ev.senderFrame !== win?.webContents.mainFrame || !ev.senderFrame.url.startsWith(SITE)) throw new Error('Não permitido.');
-  if (!Object.hasOwn(ACOES, acao)) throw new Error('Ação desconhecida.');
-  return ACOES[acao](...args);
-});
+  if (!Object.hasOwn(acoes, acao)) throw new Error('Ação desconhecida.');
+  return acoes[acao](...args);
+};
+ipcMain.handle('pasta', responder(ACOES));
+ipcMain.handle('atualiza', responder(ATUALIZA));
 
 /* ---------- Janela ---------- */
 function criarJanela() {
@@ -73,6 +108,7 @@ else {
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   app.whenReady().then(async () => {
     protocol.handle('app', servir);
+    escolherVersao(); vigiar();
     // Todo aparelho já começa com a pasta pronta, mesmo antes do login
     for (const p of ['Membros', 'História da igreja', 'Patrimônio', 'Financeiro', 'Cultos', 'Eventos', 'Backup']) await arq.criar(raiz(), [p]).catch(() => {});
     criarJanela();
