@@ -326,16 +326,38 @@ dialog::backdrop { background: rgba(16, 26, 37, .5); }
 .tip.show { opacity: 1; }
 
 /* ---------- Entrar ---------- */
-.auth { display: grid; grid-template-columns: minmax(380px, 1fr) 1.35fr; min-height: 100vh; }
-.auth-side { display: grid; place-items: center; padding: 40px 28px; }
-.auth-card { width: min(360px, 100%); }
-.auth-card .logo { display: block; width: 190px; margin: 0 0 36px; }
+.auth { position: relative; isolation: isolate; display: grid; place-items: center; min-height: 100vh; min-height: 100dvh; padding: 28px 16px; overflow: hidden; background: #17222d; }
+.auth::before { content: ""; position: absolute; z-index: -1; inset: -30px; background: url("../img/igreja.jpg") center 42% / cover; filter: blur(7px) brightness(.5) saturate(.9); }
+.auth-card { width: min(430px, 100%); padding: 34px 36px 28px; border-radius: 18px; background: var(--papel); box-shadow: 0 24px 70px rgba(0, 0, 0, .45); --tl: #1f4866; }
+[data-theme="dark"] .auth-card { --tl: #a9cbe0; }
+.auth-card .tl-cab { padding-bottom: 22px; margin-bottom: 22px; border-bottom: 1px solid var(--linha); }
+.auth-card .tl-cab img { width: 62px; height: 62px; } .auth-card .tl-cab .tl-nome b { font-size: 17px; } .auth-card .tl-cab .tl-nome span { font-size: 13px; }
+.auth-card h1 { font-size: 24px; }
 .auth-card > p, .auth-card > .btn { margin-top: 12px; }
-.auth-card form { display: grid; gap: 16px; margin-top: 22px; }
-.auth-art { background: var(--fundo) center / cover; }
+.auth-card form { display: grid; gap: 15px; margin-top: 18px; }
+.auth-card input:not([type="checkbox"]) { min-height: 46px; }
+.auth-card .btn.lg { min-height: 46px; font-weight: 600; }
+.auth-card .btn-g { gap: 11px; margin-top: 18px; border: 1px solid #747775; background: #fff; color: #1f1f1f; }
+.auth-card .btn-g:hover { background: #f4f7fb; }
+.auth-ou { display: flex; align-items: center; gap: 12px; color: var(--tinta-2); font-size: 14px; }
+.auth-card > .auth-ou { margin: 18px 0 0; }
+.auth-ou::before, .auth-ou::after { content: ""; flex: 1; border-top: 1px solid var(--linha-2); }
+.auth-l { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.auth-caps { margin: 0; color: var(--barro); font-size: 14px; }
 .auth-err { color: var(--barro); font-size: 14px; }
 .auth-err:empty { display: none; }
+.auth-card > .auth-pe { margin-top: 20px; text-align: center; color: var(--tinta-2); }
 .auth-links { display: flex; justify-content: space-between; gap: 12px; margin-top: 20px; }
+@media (max-width: 480px) {
+  .auth-card { padding: 26px 20px 22px; border-radius: 16px; }
+  .auth-card .tl-cab { gap: 11px; } .auth-card .tl-cab img { width: 54px; height: 54px; } .auth-card .tl-cab .tl-nome { padding-left: 11px; } .auth-card .tl-cab .tl-nome b { font-size: 14.5px; }
+  .auth-l { gap: 8px; font-size: 14.5px; } .auth-l .check { gap: 8px; }
+}
+.formas { margin-top: 40px; max-width: 620px; }
+.formas ul { margin: 0; padding: 0; list-style: none; }
+.formas li { display: flex; align-items: center; gap: 16px; padding: 14px 0; border-top: 1px solid var(--linha); }
+.formas li > svg { flex: none; width: 22px; height: 22px; } .formas li > div { flex: 1; min-width: 0; }
+.formas small { display: block; color: var(--tinta-2); overflow-wrap: anywhere; }
 
 /* ---------- Celular ---------- */
 @media (max-width: 900px) {
@@ -347,8 +369,6 @@ dialog::backdrop { background: rgba(16, 26, 37, .5); }
   .search-btn kbd { display: none; }
   .view { padding: 22px 18px 64px; }
   .duas, .duas.iguais { grid-template-columns: minmax(0, 1fr); gap: 32px; }
-  .auth { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
-  .auth-art { min-height: 220px; order: 2; }
 }
 @media (max-width: 640px) {
   :root { --t-gg: 23px; }

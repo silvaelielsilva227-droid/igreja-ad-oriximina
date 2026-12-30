@@ -7,6 +7,7 @@ import {
   getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut,
   sendPasswordResetEmail, sendEmailVerification, updateProfile, setPersistence, browserLocalPersistence,
   browserSessionPersistence, reauthenticateWithCredential, EmailAuthProvider, updatePassword,
+  GoogleAuthProvider, signInWithPopup, linkWithPopup, linkWithCredential, unlink,
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, updateDoc,
@@ -357,8 +358,11 @@ const ERROS_AUTH = {
   'auth/invalid-login-credentials': 'E-mail ou senha incorretos.', 'auth/email-already-in-use': 'Este e-mail já tem conta. Use a opção "Entrar".',
   'auth/weak-password': 'Senha fraca: use pelo menos 6 caracteres.', 'auth/invalid-email': 'E-mail inválido.',
   'auth/too-many-requests': 'Muitas tentativas. Aguarde alguns minutos e tente de novo.', 'auth/network-request-failed': 'Sem conexão com a internet.',
-  'auth/operation-not-allowed': 'O login por e-mail ainda não foi ativado no Firebase.', 'auth/requires-recent-login': 'Por segurança, saia e entre de novo antes de fazer isso.',
-  'auth/missing-password': 'Informe a senha.',
+  'auth/operation-not-allowed': 'Esta forma de entrar ainda não foi ativada.', 'auth/requires-recent-login': 'Por segurança, saia e entre de novo antes de fazer isso.',
+  'auth/missing-password': 'Informe a senha.', 'auth/popup-blocked': 'O navegador bloqueou a janela do Google. Libere as janelas deste site e tente de novo.',
+  'auth/credential-already-in-use': 'Essa conta Google já está ligada a outro usuário do sistema.', 'auth/provider-already-linked': 'Já existe uma conta Google vinculada.',
+  'auth/account-exists-with-different-credential': 'Este e-mail já tem conta. Entre com a senha e vincule o Google em Configurações.', 'auth/unauthorized-domain': 'Este endereço não está liberado para entrar com o Google.',
+  'auth/user-disabled': 'Esta conta foi desativada. Fale com o administrador.',
 };
 const msgAuth = e => ERROS_AUTH[e && e.code] || `Não foi possível concluir (${(e && e.code) || 'erro'}).`;
 function registrar(acao, det = '') { db.log.unshift({ id: uid(), t: new Date().toISOString(), u: usuario ? usuario.nome : 'Sistema', acao, det }); if (db.log.length > 300) db.log.length = 300; }
@@ -940,10 +944,11 @@ function vIgreja() {
    CONFIGURAÇÕES (de cada usuário)
    ===================================================================== */
 function vConfig() {
+  const antes = googleOk; conferirGoogle().then(ok => { if (ok !== antes && rotaAtual === 'config') render(); });
   const guia = ui.cfgAba || 'conta', perm = 'Notification' in window ? Notification.permission : 'x';
   const corpo = {
     conta: () => `<div class="duas iguais"><form data-form="conta"><h2>Seu nome</h2>${campo('Como aparece no sistema', inp('nome', usuario.nome, 'text', 'required'))}<p class="muted">${esc(usuario.email || '')}, ${usuario.geral ? 'administrador geral' : PAPEIS[usuario.papel].nome.toLowerCase()}</p><button class="btn primary" type="submit">Salvar nome</button></form>
-      <form data-form="senha"><h2>Trocar a senha</h2>${campo('Senha atual', pwField('atual', 'current-password', 'required'))}${campo('Nova senha, com 6 letras ou mais', pwField('nova', 'new-password', 'required'))}${campo('Repita a nova senha', pwField('nova2', 'new-password', 'required'))}<button class="btn primary" type="submit">Trocar senha</button></form></div>`,
+      ${temForma('password') ? `<form data-form="senha"><h2>Trocar a senha</h2>${campo('Senha atual', pwField('atual', 'current-password', 'required'))}${campo('Nova senha, com 6 letras ou mais', pwField('nova', 'new-password', 'required'))}${campo('Repita a nova senha', pwField('nova2', 'new-password', 'required'))}<button class="btn primary" type="submit">Trocar senha</button></form>` : `<form data-form="criarSenha"><h2>Criar uma senha</h2>${campo('Senha, com 6 letras ou mais', pwField('nova', 'new-password', 'required'))}${campo('Repita a senha', pwField('nova2', 'new-password', 'required'))}<button class="btn primary" type="submit">Criar senha</button></form>`}</div>${formasDeEntrar()}`,
     avisos: () => `<form data-form="notif" class="estreito"><h2>Avisos de culto e evento</h2><label class="switch"><input type="checkbox" name="notifNav" ${prefs.notifNav ? 'checked' : ''}> Mostrar aviso na tela do computador</label>${perm === 'denied' ? '<p class="aviso">O navegador está bloqueando os avisos. Libere nas permissões do site.</p>' : ''}${campo('Quando avisar', sel('antecedencia', [[15, '15 minutos antes'], [30, '30 minutos antes'], [60, '1 hora antes'], [120, '2 horas antes'], [1440, '1 dia antes']], prefs.antecedencia))}<p class="muted">Os avisos aparecem enquanto o sistema está aberto.</p><div class="toolbar"><button type="submit" class="btn primary">Salvar avisos</button><button type="button" class="btn" data-act="testarNotif">Testar</button></div></form>`,
     aparencia: () => `<section class="estreito"><h2>Tema</h2><div class="seg-c"><button class="${prefs.tema !== 'dark' ? 'on' : ''}" data-act="tema" data-v="light">Claro</button><button class="${prefs.tema === 'dark' ? 'on' : ''}" data-act="tema" data-v="dark">Escuro</button></div><h2>Menu lateral</h2><div class="seg-c">${[['aberta', 'Aberto'], ['mini', 'Só ícones'], ['oculta', 'Escondido']].map(([v, l]) => `<button class="${prefs.sidebar === v ? 'on' : ''}" data-act="sidebarModo" data-v="${v}">${l}</button>`).join('')}</div></section>`,
   }[guia]();
@@ -2007,6 +2012,9 @@ const ACT = {
   },
   verSenha: (d, el) => { const i = el.parentElement.querySelector('input'); i.type = i.type === 'password' ? 'text' : 'password'; },
   abrirPaleta: () => abrirPaleta(),
+  entrarGoogle: (d, el) => entrarGoogle(el),
+  vincularGoogle: () => vincularGoogle(),
+  desvincularGoogle: () => desvincularGoogle(),
   sair: async () => { if (usuario) { registrar('Saiu do sistema'); salvar(); } fecharNotif(); if (modal.open) modal.close(); pararListeners(); usuario = null; await signOut(auth); },
   authModo: d => telaAuth(d.v),
   reenviarVerif: async () => { try { await sendEmailVerification(auth.currentUser); toast('E-mail de confirmação reenviado. Veja também a caixa de spam.', 'ok'); } catch (e) { toast(msgAuth(e), 'err'); } },
@@ -2033,7 +2041,7 @@ const FORMS = {
     try {
       await setPersistence(auth, d.lembrar === 'on' ? browserLocalPersistence : browserSessionPersistence);
       await signInWithEmailAndPassword(auth, d.email.trim(), d.senha);
-    } catch (e) { return erroAuth(msgAuth(e)); }
+    } catch (e) { const m = msgAuth(e); return erroAuth(googleOk && /incorretos/.test(m) ? m + ' Se você criou a conta pelo Google, use o botão do Google.' : m); }
   },
   async esqueci(d) {
     try { await sendPasswordResetEmail(auth, d.email.trim()); toast('Se o e-mail estiver cadastrado, você receberá um link para criar nova senha.', 'ok'); telaAuth('login'); }
@@ -2055,6 +2063,13 @@ const FORMS = {
     try { await updateDoc(doc(fs, 'users', usuario.id), { nome }); await updateProfile(auth.currentUser, { displayName: nome }); }
     catch (e) { return toast('Não foi possível salvar o nome.', 'err'); }
     usuario.nome = nome; registrar('Alterou o próprio nome', nome); salvar(); renderUser(); render(); toast('Nome atualizado.', 'ok');
+  },
+  async criarSenha(d, f) {
+    if (d.nova.length < 6) return toast('A senha precisa ter pelo menos 6 caracteres.', 'warn');
+    if (d.nova !== d.nova2) return toast('As senhas não conferem.', 'warn');
+    try { await linkWithCredential(auth.currentUser, EmailAuthProvider.credential(auth.currentUser.email, d.nova)); }
+    catch (e) { return toast(msgAuth(e), 'err'); }
+    registrar('Criou senha de acesso'); salvar(); render(); toast('Senha criada. Agora você também entra com e-mail e senha.', 'ok');
   },
   async senha(d, f) {
     if (d.nova.length < 6) return toast('A nova senha precisa ter pelo menos 6 caracteres.', 'warn');
@@ -2161,27 +2176,70 @@ function importar(ev) {
   };
   reader.readAsText(file);
 }
+/* ---------- Entrar com Google ----------
+   O Google não aceita login dentro de aplicativos (.exe e .apk), só no navegador.
+   O botão só aparece se o Google estiver ativado no Firebase. */
+const noAplicativo = () => !!window.adPasta || !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+let googleOk = !noAplicativo() && localStorage.getItem('adGoogle') === '1', conferiuGoogle = null;
+const conferirGoogle = () => {
+  if (noAplicativo()) return Promise.resolve(false);
+  conferiuGoogle = conferiuGoogle || fetch(`https://identitytoolkit.googleapis.com/v1/accounts:createAuthUri?key=${FIREBASE_CONFIG.apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ providerId: 'google.com', continueUri: `https://${FIREBASE_CONFIG.authDomain}/__/auth/handler` }) })
+    .then(r => { googleOk = r.ok; localStorage.setItem('adGoogle', r.ok ? '1' : '0'); return googleOk; }).catch(() => { conferiuGoogle = null; return googleOk; });
+  return conferiuGoogle;
+};
+const G_GOOGLE = '<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+const temForma = id => !!(auth.currentUser && (auth.currentUser.providerData || []).some(p => p.providerId === id));
+async function entrarGoogle(btn) {
+  btn.disabled = true; erroAuth('');
+  try { await setPersistence(auth, browserLocalPersistence); await signInWithPopup(auth, new GoogleAuthProvider()); }
+  catch (e) { if (!['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code)) erroAuth(msgAuth(e)); }
+  finally { btn.disabled = false; }
+}
+async function vincularGoogle() {
+  try { await linkWithPopup(auth.currentUser, new GoogleAuthProvider()); registrar('Vinculou a conta Google'); salvar(); toast('Conta Google vinculada. Agora você pode entrar com ela.', 'ok'); render(); }
+  catch (e) { if (!['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code)) toast(msgAuth(e), 'err'); }
+}
+async function desvincularGoogle() {
+  if (!temForma('password')) return toast('Crie uma senha antes, para não ficar sem forma de entrar.', 'warn');
+  if (!confirm('Desvincular a conta Google? Você continua entrando com e-mail e senha.')) return;
+  try { await unlink(auth.currentUser, 'google.com'); registrar('Desvinculou a conta Google'); salvar(); toast('Conta Google desvinculada.', 'ok'); render(); } catch (e) { toast(msgAuth(e), 'err'); }
+}
+function formasDeEntrar() {
+  const g = (auth.currentUser && auth.currentUser.providerData || []).find(p => p.providerId === 'google.com'), s = temForma('password');
+  const linha = (icone, nome, det, acao) => `<li>${icone}<div><b>${nome}</b><small>${det}</small></div>${acao}</li>`;
+  return `<section class="formas"><h2>Formas de entrar</h2><ul>
+    ${linha(ic('user'), 'E-mail e senha', s ? esc(usuario.email || '') : 'Você ainda não tem senha. Crie uma para entrar também pelos aplicativos.', '')}
+    ${linha(G_GOOGLE, 'Conta Google', g ? esc(g.email || 'Vinculada') : noAplicativo() ? 'Para vincular, abra o sistema pelo navegador.' : googleOk ? 'Entre com um toque, sem digitar senha.' : 'Ainda não disponível.',
+      noAplicativo() ? '' : g ? '<button class="btn" data-act="desvincularGoogle">Desvincular</button>' : googleOk ? '<button class="btn" data-act="vincularGoogle">Vincular</button>' : '')}</ul></section>`;
+}
 function mostrarAuth(html) {
-  const g = IG();
+  const c = cabRecibo();
   $('#app').hidden = true;
   const a = $('#auth'); a.hidden = false;
-  a.innerHTML = `<section class="auth-side"><div class="auth-card"><img src="img/logo.png" class="logo" alt="${esc(g.nome)}, ${esc(g.extensao)}">${html}</div></section><section class="auth-art" style="background-image:url('img/igreja.jpg')" role="img" aria-label="Fachada do templo em Curuá"></section>`;
-  const f = a.querySelector('input'); if (f) f.focus();
+  a.innerHTML = `<main class="auth-card"><header class="tl-cab"><img src="img/emblema-azul.png" alt=""><div class="tl-nome"><b>${esc(c.nome)}</b><b>${esc(c.extensao)}</b><span>Desde ${esc(c.desde)}</span></div></header>${html}</main>`;
+  // No celular não abre o teclado sozinho por cima da tela
+  const f = a.querySelector('input'); if (f && matchMedia('(pointer: fine)').matches) f.focus();
 }
 function telaAuth(modo = 'login') {
-  const T = { login: ['Entrar', '', 'Entrar'], criar: ['Criar conta', 'Depois de criar, um administrador libera seu acesso.', 'Criar conta'], esqueci: ['Esqueci a senha', 'Você recebe por e-mail um link para criar outra.', 'Enviar link'] }[modo];
+  const T = { login: ['Entrar no sistema', '', 'Entrar'], criar: ['Criar conta', 'Depois de criar, um administrador libera seu acesso.', 'Criar conta'], esqueci: ['Esqueci a senha', 'Você recebe por e-mail um link para criar outra.', 'Enviar link'] }[modo];
+  const comGoogle = modo !== 'esqueci' && googleOk;
   mostrarAuth(`
     <h1>${T[0]}</h1>${T[1] ? `<p class="muted">${T[1]}</p>` : ''}
+    ${comGoogle ? `<button type="button" class="btn lg btn-g" data-act="entrarGoogle">${G_GOOGLE}Continuar com o Google</button><p class="auth-ou"><span>ou use seu e-mail</span></p>` : ''}
     <form data-form="${modo}" autocomplete="on">
       ${modo === 'criar' ? campo('Nome completo', inp('nome', '', 'text', 'required autocomplete="name"')) : ''}
-      ${campo('E-mail', inp('email', '', 'email', 'required autocomplete="email" autocapitalize="none" spellcheck="false"'))}
-      ${modo !== 'esqueci' ? campo('Senha', pwField('senha', modo === 'criar' ? 'new-password' : 'current-password', 'required')) : ''}
+      ${campo('E-mail', inp('email', '', 'email', 'required autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="nome@exemplo.com"'))}
+      ${modo !== 'esqueci' ? campo('Senha', pwField('senha', modo === 'criar' ? 'new-password' : 'current-password', 'required') + (modo === 'criar' ? '<span class="hint">Use 6 letras ou números, ou mais.</span>' : '')) : ''}
       ${modo === 'criar' ? campo('Repita a senha', pwField('senha2', 'new-password', 'required')) : ''}
-      ${modo === 'login' ? '<label class="check"><input type="checkbox" name="lembrar" checked> Continuar conectado neste aparelho</label>' : ''}
+      <p class="auth-caps" id="authCaps" hidden>A tecla Caps Lock está ligada.</p>
+      ${modo === 'login' ? '<div class="auth-l"><label class="check"><input type="checkbox" name="lembrar" checked> Continuar conectado</label><button type="button" class="lnk" data-act="authModo" data-v="esqueci">Esqueci a senha</button></div>' : ''}
       <div class="auth-err" id="authErr" role="alert"></div>
       <button class="btn primary lg" type="submit">${T[2]}</button>
     </form>
-    <div class="auth-links">${modo === 'login' ? '<button class="lnk" data-act="authModo" data-v="esqueci">Esqueci a senha</button><button class="lnk" data-act="authModo" data-v="criar">Criar conta</button>' : '<button class="lnk" data-act="authModo" data-v="login">Voltar para entrar</button>'}</div>`);
+    <p class="auth-pe">${modo === 'login' ? 'Ainda não tem conta? <button class="lnk" data-act="authModo" data-v="criar">Criar conta</button>' : (modo === 'esqueci' ? 'Lembrou a senha? ' : 'Já tem conta? ') + '<button class="lnk" data-act="authModo" data-v="login">Entrar</button>'}</p>`);
+  // Descobriu agora que o Google está ativado: mostra o botão, se ninguém começou a digitar
+  const antes = googleOk;
+  conferirGoogle().then(ok => { const f = $('#auth form'); if (ok !== antes && f && f.dataset.form === modo && ![...f.elements].some(x => x.type !== 'checkbox' && x.value)) telaAuth(modo); });
 }
 function telaPendente() {
   const u = auth.currentUser; if (!u) return telaAuth();
@@ -2262,6 +2320,9 @@ document.addEventListener('keydown', e => {
 });
 addEventListener('hashchange', () => { document.body.classList.remove('menu-open'); fecharNotif(); render(); scrollTo(0, 0); });
 $('#backdrop').addEventListener('click', () => document.body.classList.remove('menu-open'));
+
+const verCaps = e => { const c = $('#authCaps'); if (c && e.getModifierState && e.target.closest('.pw')) c.hidden = !e.getModifierState('CapsLock'); };
+document.addEventListener('keydown', verCaps); document.addEventListener('keyup', verCaps);
 
 /* ---------- Início ---------- */
 $$('[data-ic]').forEach(el => { el.innerHTML = ic(el.dataset.ic); });
