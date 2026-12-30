@@ -65,7 +65,11 @@ jobs:
           ls $RES/mipmap-mdpi/ || true
       - name: Sincronizar
         working-directory: mobile
-        run: npx cap sync android
+        run: |
+          npx cap sync android
+          # Permissão de gravar em Documentos nos Androids 10 e anteriores
+          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="29" />\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />\n</manifest>#; s#<application#<application android:requestLegacyExternalStorage="true"#' android/app/src/main/AndroidManifest.xml
+          cat android/app/src/main/AndroidManifest.xml
       - name: Usar espelho do Google para o Maven Central (evita erro 429)
         run: |
           mkdir -p ~/.gradle/init.d
@@ -127,5 +131,8 @@ jobs:
             - **Windows (instalador):** `AD-Oriximina-Instalador.exe`
             - **Windows (portátil, sem instalar):** `AD-Oriximina-Portatil.exe`
             - **Android:** `AD-Oriximina.apk` — no celular, permita "instalar apps de fontes desconhecidas".
+
+            A pasta **AD Oriximiná** é criada em Documentos junto com a instalação.
+            No Android, desinstale a versão anterior antes de instalar esta (os dados ficam na nuvem).
 
             Os apps abrem o sistema publicado em https://silvaelielsilva227-droid.github.io/igreja-ad-oriximina/ e precisam de internet.

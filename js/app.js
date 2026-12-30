@@ -13,6 +13,7 @@ import {
   collection, onSnapshot, writeBatch, query, orderBy, limit,
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { FIREBASE_CONFIG } from './firebase-config.js';
+import * as Pasta from './pasta.js?v=4.0';
 
 const fbApp = initializeApp(FIREBASE_CONFIG);
 const auth = getAuth(fbApp);
@@ -39,14 +40,14 @@ const IGREJA_PADRAO = {
 
 /* ---------- Tipos de culto ---------- */
 const TIPOS_CULTO = {
-  ebd:         { nome: 'Escola Bíblica Dominical', curto: 'EBD',               cor: '#3b82f6', cor2: '#06b6d4', ic: 'book' },
-  senhoras:    { nome: 'Culto das Senhoras',       curto: 'Senhoras',          cor: '#ec4899', cor2: '#a855f7', ic: 'heart' },
-  senhores:    { nome: 'Culto de Senhores',        curto: 'Senhores',          cor: '#6366f1', cor2: '#3b82f6', ic: 'users' },
-  celebracao:  { nome: 'Culto de Celebração',      curto: 'Celebração',        cor: '#f97316', cor2: '#f59e0b', ic: 'music' },
-  ceia:        { nome: 'Culto de Ceia',            curto: 'Santa Ceia',        cor: '#e11d48', cor2: '#9333ea', ic: 'cup' },
-  treinamento: { nome: 'Culto de Treinamento',     curto: 'Treinamento',       cor: '#8b5cf6', cor2: '#6366f1', ic: 'cap' },
-  oracao:      { nome: 'Culto de Oração',          curto: 'Oração',            cor: '#10b981', cor2: '#06b6d4', ic: 'flame' },
-  circulo:     { nome: 'Círculo de Oração',        curto: 'Círculo de Oração', cor: '#f59e0b', cor2: '#f97316', ic: 'sunrise' },
+  ebd:         { nome: 'Escola Bíblica Dominical', curto: 'EBD',               cor: '#2f6ea8', cor2: '#2f6ea8', ic: 'book' },
+  senhoras:    { nome: 'Culto das Senhoras',       curto: 'Senhoras',          cor: '#a8487c', cor2: '#a8487c', ic: 'heart' },
+  senhores:    { nome: 'Culto de Senhores',        curto: 'Senhores',          cor: '#4a5a9c', cor2: '#4a5a9c', ic: 'users' },
+  celebracao:  { nome: 'Culto de Celebração',      curto: 'Celebração',        cor: '#b06a24', cor2: '#b06a24', ic: 'music' },
+  ceia:        { nome: 'Culto de Ceia',            curto: 'Santa Ceia',        cor: '#9c2f3f', cor2: '#9c2f3f', ic: 'cup' },
+  treinamento: { nome: 'Culto de Treinamento',     curto: 'Treinamento',       cor: '#6b5a9e', cor2: '#6b5a9e', ic: 'cap' },
+  oracao:      { nome: 'Culto de Oração',          curto: 'Oração',            cor: '#2f7d6b', cor2: '#2f7d6b', ic: 'flame' },
+  circulo:     { nome: 'Círculo de Oração',        curto: 'Círculo de Oração', cor: '#7d6a1f', cor2: '#7d6a1f', ic: 'sunrise' },
 };
 
 const TIPOS_ENTRADA = ['Dízimo', 'Oferta', 'Oferta Missionária', 'Voto', 'Campanha', 'Outros'];
@@ -76,16 +77,18 @@ const PAPEIS = {
 };
 const ACESSO = {
   admin: '*',
-  pastor: ['painel', 'cultos', 'financeiro', 'despesas', 'relatorios', 'membros', 'eventos', 'igreja', 'config'],
-  tesoureiro: ['painel', 'cultos', 'financeiro', 'despesas', 'relatorios', 'eventos', 'igreja', 'config'],
-  secretario: ['painel', 'cultos', 'membros', 'eventos', 'igreja', 'config'],
-  leitor: ['painel', 'cultos', 'eventos', 'igreja', 'config'],
+  pastor: ['painel', 'cultos', 'financeiro', 'entradas', 'despesas', 'relatorios', 'membros', 'eventos', 'igreja', 'historia', 'arquivos', 'config'],
+  tesoureiro: ['painel', 'cultos', 'financeiro', 'entradas', 'despesas', 'relatorios', 'eventos', 'igreja', 'historia', 'arquivos', 'config'],
+  secretario: ['painel', 'cultos', 'membros', 'eventos', 'igreja', 'historia', 'arquivos', 'config'],
+  leitor: ['painel', 'cultos', 'eventos', 'igreja', 'historia', 'arquivos', 'config'],
   pendente: [],
 };
 const EDITA = { admin: '*', pastor: ['membros', 'eventos', 'cultos'], tesoureiro: ['financeiro', 'despesas', 'cultos'], secretario: ['membros', 'eventos', 'cultos'], leitor: [], pendente: [] };
 
 /* ---------- Ícones (traços no estilo Lucide) ---------- */
 const ICONS = {
+  folder: '<path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+  file: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v5h6"/>',
   home: '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
   calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
   wallet: '<path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/>',
@@ -169,8 +172,8 @@ const pctDelta = (a, b) => (b ? (a - b) / b * 100 : (a ? Infinity : 0));
 const diasAte = ds => Math.round((parse(ds) - hoje()) / 86400000);
 
 /* ---------- Armazenamento ---------- */
-const KEY_PREF = 'adExtOrix.prefs.v2';
-const vazio = () => ({ membros: [], entradas: [], despesas: [], eventos: [], cultos: {}, usuarios: [], log: [], config: { saldoInicial: 0, meta: 0, ultimoBackup: '', igreja: { ...IGREJA_PADRAO } } });
+const KEY_PREF = 'adExtOrix.prefs.v3';
+const vazio = () => ({ membros: [], entradas: [], despesas: [], eventos: [], cultos: {}, usuarios: [], log: [], historia: [], config: { saldoInicial: 0, meta: 0, ultimoBackup: '', igreja: { ...IGREJA_PADRAO } } });
 function normalizar(d) {
   d = d && typeof d === 'object' ? d : {};
   const b = vazio(), out = { ...b, ...d };
@@ -178,7 +181,7 @@ function normalizar(d) {
   out.config.igreja = { ...IGREJA_PADRAO, ...((d.config && d.config.igreja) || {}) };
   if (d.config && d.config.pastor && !out.config.igreja.pastor) out.config.igreja.pastor = d.config.pastor;
   delete out.config.pastor;
-  ['membros', 'entradas', 'despesas', 'eventos', 'usuarios', 'log'].forEach(k => { if (!Array.isArray(out[k])) out[k] = []; });
+  ['membros', 'entradas', 'despesas', 'eventos', 'usuarios', 'log', 'historia'].forEach(k => { if (!Array.isArray(out[k])) out[k] = []; });
   if (!out.cultos || typeof out.cultos !== 'object') out.cultos = {};
   return out;
 }
@@ -192,11 +195,12 @@ let db = normalizar({});
 const estavel = v => (v && typeof v === 'object' && !Array.isArray(v)
   ? '{' + Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + estavel(v[k])).join(',') + '}'
   : Array.isArray(v) ? '[' + v.map(estavel).join(',') + ']' : JSON.stringify(v ?? null));
-const COLECOES = ['membros', 'entradas', 'despesas', 'eventos', 'cultos', 'log'];
-let base = { membros: new Map(), entradas: new Map(), despesas: new Map(), eventos: new Map(), cultos: new Map(), log: new Map(), config: '' };
+const COLECOES = ['membros', 'entradas', 'despesas', 'eventos', 'cultos', 'log', 'historia'];
+const carregado = new Set(); // coleções já recebidas do servidor
+let base = { membros: new Map(), entradas: new Map(), despesas: new Map(), eventos: new Map(), cultos: new Map(), log: new Map(), historia: new Map(), config: '' };
 let unsubs = [];
 const itensDe = col => (col === 'cultos' ? Object.entries(db.cultos) : db[col].map(x => [x.id, x]));
-const podeGravar = col => ({ membros: edita('membros'), eventos: edita('eventos'), entradas: edita('financeiro'), despesas: edita('despesas'), cultos: edita('cultos'), log: !!usuario })[col];
+const podeGravar = col => ({ membros: edita('membros'), eventos: edita('eventos'), entradas: edita('financeiro'), despesas: edita('despesas'), cultos: edita('cultos'), log: !!usuario, historia: papel() === 'admin' })[col];
 function restaurar(col) {
   const objs = [...base[col].entries()].map(([id, s]) => [id, JSON.parse(s)]);
   if (col === 'cultos') db.cultos = Object.fromEntries(objs); else db[col] = objs.map(([, o]) => o);
@@ -215,8 +219,9 @@ function salvar() {
     base[col].forEach((_, id) => { if (!atual.has(id)) ops.push(['del', col, id]); });
     base[col] = atual;
   });
+  // Só mexe na configuração depois de recebê-la do servidor, para nunca gravar o padrão por cima
   const cfg = estavel(db.config);
-  if (cfg !== base.config) {
+  if (carregado.has('config') && cfg !== base.config) {
     if (papel() === 'admin') { ops.push(['set', 'config', 'geral', JSON.parse(cfg)]); base.config = cfg; }
     else if (base.config) db.config = normalizarConfig(JSON.parse(base.config));
   }
@@ -225,9 +230,12 @@ function salvar() {
 async function enviar(ops) {
   for (let i = 0; i < ops.length; i += 400) {
     const lote = writeBatch(fs);
-    ops.slice(i, i + 400).forEach(([tipo, col, id, dados]) => { const ref = doc(fs, col, id); if (tipo === 'set') lote.set(ref, dados); else lote.delete(ref); });
+    ops.slice(i, i + 400).forEach(([tipo, col, id, dados]) => {
+      const ref = col === 'historia' ? doc(fs, 'config', 'hist_' + id) : doc(fs, col, id);
+      if (tipo === 'set') lote.set(ref, dados); else lote.delete(ref);
+    });
     try { await lote.commit(); }
-    catch (e) { console.error(e); toast(e.code === 'permission-denied' ? 'Sem permissão para salvar esta alteração.' : 'Erro ao salvar na nuvem. Verifique a internet.', 'err'); }
+    catch (e) { console.error(e); toast(e.code === 'permission-denied' ? 'Sem permissão para salvar esta alteração.' : 'Não salvou na nuvem. Verifique a internet.', 'err'); }
   }
 }
 function normalizarConfig(d) { const b = vazio().config; const c = { ...b, ...(d || {}) }; c.igreja = { ...IGREJA_PADRAO, ...((d && d.igreja) || {}) }; return c; }
@@ -241,22 +249,27 @@ function agendarRender() {
   }, 150);
 }
 document.addEventListener('focusout', () => { if (renderPendente) { renderPendente = false; agendarRender(); } });
-function pararListeners() { unsubs.forEach(u => { try { u(); } catch (e) { /* ignorado */ } }); unsubs = []; }
+function pararListeners() { unsubs.forEach(u => { try { u(); } catch (e) { /* ignorado */ } }); unsubs = []; carregado.clear(); Pasta.parar(); }
 function iniciarListeners() {
   pararListeners();
   const erro = col => e => console.warn('Firestore', col, e.code);
-  const lista = col => snap => { db[col] = snap.docs.map(d => ({ ...d.data(), id: d.id })); base[col] = new Map(db[col].map(x => [x.id, estavel(x)])); agendarRender(); };
+  const chegou = (col, snap) => { if (!snap.metadata.fromCache) carregado.add(col); agendarRender(); Pasta.agendar(dadosPasta); };
+  const lista = col => snap => { db[col] = snap.docs.map(d => ({ ...d.data(), id: d.id })); base[col] = new Map(db[col].map(x => [x.id, estavel(x)])); chegou(col, snap); };
   const ouvir = (col, q) => unsubs.push(onSnapshot(q || collection(fs, col), lista(col), erro(col)));
   ouvir('membros'); ouvir('eventos');
   if (pode('financeiro')) { ouvir('entradas'); ouvir('despesas'); }
   unsubs.push(onSnapshot(collection(fs, 'cultos'), snap => {
     db.cultos = {}; snap.docs.forEach(d => { db.cultos[d.id] = d.data(); });
-    base.cultos = new Map(Object.entries(db.cultos).map(([k, v]) => [k, estavel(v)])); agendarRender();
+    base.cultos = new Map(Object.entries(db.cultos).map(([k, v]) => [k, estavel(v)])); chegou('cultos', snap);
   }, erro('cultos')));
-  unsubs.push(onSnapshot(doc(fs, 'config', 'geral'), s => {
-    db.config = normalizarConfig(s.exists() ? s.data() : {}); base.config = s.exists() ? estavel(db.config) : '';
-    if (!s.exists() && papel() === 'admin') salvar();
-    agendarRender();
+  // "config" guarda os dados da igreja (geral) e os acontecimentos da história (hist_…)
+  unsubs.push(onSnapshot(collection(fs, 'config'), snap => {
+    const g = snap.docs.find(d => d.id === 'geral');
+    if (g) { db.config = normalizarConfig(g.data()); base.config = estavel(db.config); }
+    db.historia = snap.docs.filter(d => d.id.startsWith('hist_')).map(d => ({ ...d.data(), id: d.id.slice(5) }));
+    base.historia = new Map(db.historia.map(x => [x.id, estavel(x)]));
+    chegou('config', snap);
+    if (!g && carregado.has('config') && papel() === 'admin') salvar();
   }, erro('config')));
   if (papel() === 'admin') {
     ouvir('log', query(collection(fs, 'log'), orderBy('t', 'desc'), limit(300)));
@@ -267,10 +280,10 @@ function iniciarListeners() {
     const novo = { ...s.data(), id: s.id };
     const mudouPapel = novo.papel !== usuario.papel || novo.ativo !== usuario.ativo;
     usuario = novo; renderUser();
-    if (mudouPapel) { if (!PAPEIS[novo.papel] || novo.papel === 'pendente' || novo.ativo === false) { pararListeners(); telaPendente(); } else { iniciarListeners(); render(); } }
+    if (mudouPapel) { if (!PAPEIS[novo.papel] || novo.papel === 'pendente' || novo.ativo === false) { pararListeners(); telaPendente(); } else { db = normalizar({}); iniciarListeners(); render(); } }
   }, erro('eu')));
 }
-let prefs = { tema: 'dark', sidebar: 'aberta', lidas: [], notifNav: false, antecedencia: 30, notificados: {}, agenda: 'cal', ...lerJSON(KEY_PREF, {}) };
+let prefs = { tema: 'light', sidebar: 'aberta', lidas: [], notifNav: false, antecedencia: 30, notificados: {}, agenda: 'cal', ...lerJSON(KEY_PREF, {}) };
 const salvarPrefs = () => gravarJSON(KEY_PREF, prefs);
 
 const IG = () => db.config.igreja;
@@ -367,6 +380,8 @@ modal.addEventListener('click', e => { if (e.target === modal) fecharModal(); })
 mForm.addEventListener('submit', async e => {
   e.preventDefault();
   if (!mCtx || !mCtx.aoSalvar) return fecharModal();
+  const inv = mForm.querySelector('input:invalid, select:invalid, textarea:invalid'), pn = inv && inv.closest('[data-painel]');
+  if (pn) mostrarPainel(pn.dataset.painel);
   if (!mForm.reportValidity()) return;
   const r = await mCtx.aoSalvar(Object.fromEntries(new FormData(mForm)), mForm);
   if (r !== false) fecharModal();
@@ -411,7 +426,7 @@ document.addEventListener('mouseover', e => {
 addEventListener('scroll', () => tipEl.classList.remove('show'), true);
 
 /* Componentes pequenos */
-const avatar = (nome, cls = '', foto = '') => `<span class="av ${cls}" style="--av:${corDe(nome)}">${foto && /^data:image\//.test(foto) ? `<img src="${esc(foto)}" alt="">` : esc(iniciais(nome))}</span>`;
+const avatar = (nome, cls = '', foto = '') => `<span class="av ${cls}" >${foto && /^data:image\//.test(foto) ? `<img src="${esc(foto)}" alt="">` : esc(iniciais(nome))}</span>`;
 const fotoDe = nome => { const mb = db.membros.find(x => x.nome === nome); return mb ? mb.foto || '' : ''; };
 function imprimirHtml(html) {
   const f = document.createElement('iframe');
@@ -436,8 +451,7 @@ function reduzirFoto(file) {
 }
 const pill = (t, cor) => `<span class="pill" style="--p:${cor}"><i></i>${esc(t)}</span>`;
 const vazioHtml = (icone, texto, extra = '') => `<div class="empty">${ic(icone)}<span>${texto}</span>${extra}</div>`;
-const dbox = (ds, c1, c2) => { const d = parse(ds); return `<span class="dbox" ${c1 ? `style="--c1:${c1};--c2:${c2 || c1}"` : ''}><b>${pad(d.getDate())}</b><span>${MESES_C[d.getMonth()]}</span></span>`; };
-const cardH = (icone, titulo, c1, c2, extra = '') => `<div class="card-h"><span class="ic-b" style="--c1:${c1};--c2:${c2}">${ic(icone)}</span><h3>${titulo}</h3><span class="sp"></span>${extra}</div>`;
+const cardH = (_i, titulo, _a, _b, extra = '') => `<div class="card-h"><h2>${titulo}</h2><span class="sp"></span>${extra}</div>`;
 const navMes = () => `
   <div class="month-nav">
     <button data-act="mesAnt" aria-label="Mês anterior">${ic('left')}</button>
@@ -445,90 +459,13 @@ const navMes = () => `
     <button data-act="mesProx" aria-label="Próximo mês">${ic('right')}</button>
   </div>
   <button class="btn sm" data-act="mesAtual">Hoje</button>`;
-function deltaPill(d, inverso) {
-  if (d === Infinity) return '<span class="delta neu">novo</span>';
-  if (!isFinite(d) || Math.abs(d) < 0.5) return '<span class="delta neu">= 0%</span>';
-  const up = d > 0, bom = inverso ? !up : up;
-  return `<span class="delta ${bom ? 'up' : 'down'}" data-tip="comparado ao mês anterior">${ic(up ? 'trendUp' : 'trendDown')}${Math.abs(d).toFixed(0)}%</span>`;
-}
-const kpi = o => `
-  <div class="kpi" style="--k1:${o.c1};--k2:${o.c2}">
-    <div class="kpi-top"><span class="kpi-ic">${ic(o.ic)}</span>${o.delta !== undefined ? deltaPill(o.delta, o.inverso) : ''}</div>
-    <div class="kpi-lbl">${o.label}</div>
-    <div class="kpi-val" data-count="${Number(o.valor) || 0}" data-fmt="${o.fmt || 'brl'}">${o.fmt === 'int' ? (Number(o.valor) || 0).toLocaleString('pt-BR') : brl(o.valor)}</div>
-    <div class="kpi-foot"><small>${o.sub || ''}</small>${o.spark ? sparkline(o.spark, o.c1) : ''}</div>
-  </div>`;
 
 /* Animação de números */
-function animarNumeros(root) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  $$('[data-count]', root).forEach(el => {
-    const alvo = Number(el.dataset.count) || 0, fmt = el.dataset.fmt, t0 = performance.now(), dur = 900;
-    const f = v => (fmt === 'int' ? Math.round(v).toLocaleString('pt-BR') : brl(v));
-    const passo = t => { const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3); el.textContent = f(alvo * e); if (p < 1) requestAnimationFrame(passo); else el.textContent = f(alvo); };
-    requestAnimationFrame(passo);
-  });
-}
 
 /* Contagem regressiva + relógio */
-const bloco = (v, l) => `<span class="cd-b"><b>${pad(v)}</b><small>${l}</small></span>`;
-function tick() {
-  const agora = new Date();
-  $$('[data-cd]').forEach(el => {
-    const ini = new Date(Number(el.dataset.cd)), fim = new Date(Number(el.dataset.cdFim));
-    if (agora >= ini && agora < fim) { if (!el.classList.contains('is-live')) { el.classList.add('is-live'); el.innerHTML = '<span class="live-dot"></span> ACONTECENDO AGORA'; } return; }
-    if (agora >= fim) { el.textContent = 'Encerrado'; return; }
-    let s = Math.floor((ini - agora) / 1000);
-    const d = Math.floor(s / 86400); s %= 86400; const h = Math.floor(s / 3600); s %= 3600; const m = Math.floor(s / 60); s %= 60;
-    el.innerHTML = (d ? bloco(d, d === 1 ? 'dia' : 'dias') : '') + bloco(h, 'horas') + bloco(m, 'min') + bloco(s, 'seg');
-  });
-  $$('[data-clock]').forEach(el => { el.innerHTML = `<b>${agora.toLocaleTimeString('pt-BR')}</b><small>${agora.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' })}</small>`; });
-}
 
 /* ---------- Gráficos (SVG próprios, funcionam offline) ---------- */
 const niceMax = v => { if (v <= 0) return 1; const p = 10 ** Math.floor(Math.log10(v)), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; };
-function areaChart(series, labels, { h = 250, fmt = brlCurto, fmtTip = brl, destaque = -1 } = {}) {
-  const W = 680, H = h, pl = 62, pr = 14, pt = 14, pb = 30, n = labels.length;
-  const max = niceMax(Math.max(0, ...series.flatMap(s => s.v)));
-  const x = i => pl + (n === 1 ? (W - pl - pr) / 2 : i * (W - pl - pr) / (n - 1));
-  const y = v => pt + (H - pt - pb) * (1 - v / max);
-  const gid = 'g' + uid();
-  let grid = '';
-  for (let k = 0; k <= 4; k++) { const v = max * k / 4, yy = y(v); grid += `<line x1="${pl}" x2="${W - pr}" y1="${yy}" y2="${yy}" class="gl"/><text x="${pl - 10}" y="${yy + 4}" text-anchor="end" class="gt">${fmt(v)}</text>`; }
-  const caminho = v => v.map((val, i) => { if (i === 0) return `M${x(0)},${y(val)}`; const x0 = x(i - 1), x1 = x(i), cx = (x0 + x1) / 2; return `C${cx},${y(v[i - 1])} ${cx},${y(val)} ${x1},${y(val)}`; }).join(' ');
-  const defs = series.map((s, j) => `<linearGradient id="${gid}${j}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${s.cor}" stop-opacity=".38"/><stop offset="1" stop-color="${s.cor}" stop-opacity="0"/></linearGradient>`).join('');
-  const areas = series.map((s, j) => `<path d="${caminho(s.v)} L${x(n - 1)},${y(0)} L${x(0)},${y(0)} Z" fill="url(#${gid}${j})"/><path d="${caminho(s.v)}" fill="none" stroke="${s.cor}" stroke-width="2.6" stroke-linecap="round"/>`).join('');
-  const pts = series.map(s => s.v.map((val, i) => `<circle cx="${x(i)}" cy="${y(val)}" r="4" fill="${s.cor}" stroke="var(--solid)" stroke-width="2" class="pt"/>`).join('')).join('');
-  const passo = (W - pl - pr) / Math.max(1, n - 1);
-  const hits = labels.map((l, i) => `<rect class="hit" x="${x(i) - passo / 2}" y="${pt}" width="${passo}" height="${H - pt - pb}" fill="transparent" rx="8" data-tip="${esc(l)} · ${series.map(s => `${s.nome}: ${fmtTip(s.v[i])}`).join(' · ')}"/>`).join('');
-  const xl = labels.map((l, i) => `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" class="gt ${i === destaque ? 'hl' : ''}">${esc(l)}</text>`).join('');
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico"><defs>${defs}</defs>${grid}${hits}${areas}${pts}${xl}</svg>`;
-}
-function donut(pares, cores, centro, sub) {
-  const total = pares.reduce((s, p) => s + p[1], 0);
-  if (!total) return vazioHtml('chart', 'Sem dados neste período.');
-  let off = 0;
-  const segs = pares.map(([k, v], i) => {
-    const pct = v / total * 100, len = Math.max(pct - (pares.length > 1 ? 0.8 : 0), 0.3);
-    const s = `<circle r="15.915" cx="21" cy="21" fill="none" stroke="${cores[i]}" stroke-width="5.2" stroke-dasharray="${len} ${100 - len}" stroke-dashoffset="${-off}" class="seg" data-tip="${esc(k)}: ${brl(v)} (${pct.toFixed(1)}%)"/>`;
-    off += pct; return s;
-  }).join('');
-  return `<div class="donut-wrap">
-    <svg viewBox="0 0 42 42" class="donut" role="img" aria-label="Gráfico de rosca"><g transform="rotate(-90 21 21)"><circle r="15.915" cx="21" cy="21" fill="none" class="donut-track" stroke-width="5.2"/>${segs}</g>
-      <text x="21" y="21.5" text-anchor="middle" class="dn-v">${esc(centro)}</text><text x="21" y="26" text-anchor="middle" class="dn-s">${esc(sub)}</text></svg>
-    <ul class="legend-list">${pares.map(([k, v], i) => `<li><i style="background:${cores[i]}"></i><span>${esc(k)}</span><b>${brl(v)}</b><small>${(v / total * 100).toFixed(0)}%</small></li>`).join('')}</ul>
-  </div>`;
-}
-function sparkline(v, cor) {
-  const W = 100, H = 32, max = Math.max(...v), min = Math.min(...v, 0), rng = (max - min) || 1;
-  const x = i => i * W / ((v.length - 1) || 1), y = val => H - 3 - (H - 6) * ((val - min) / rng);
-  const pts = v.map((val, i) => `${x(i).toFixed(1)},${y(val).toFixed(1)}`).join(' '), id = 's' + uid();
-  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${cor}" stop-opacity=".45"/><stop offset="1" stop-color="${cor}" stop-opacity="0"/></linearGradient></defs><polygon points="0,${H} ${pts} ${W},${H}" fill="url(#${id})"/><polyline points="${pts}" fill="none" stroke="${cor}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
-}
-function ring(pct, c1, c2) {
-  const p = Math.min(100, Math.max(0, pct)), id = 'r' + uid();
-  return `<svg viewBox="0 0 42 42" class="ring" aria-hidden="true"><defs><linearGradient id="${id}"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><circle r="16" cx="21" cy="21" fill="none" class="donut-track" stroke-width="4.5"/><circle r="16" cx="21" cy="21" fill="none" stroke="url(#${id})" stroke-width="4.5" stroke-linecap="round" pathLength="100" stroke-dasharray="${p} 100" transform="rotate(-90 21 21)"/><text x="21" y="23.8" text-anchor="middle" class="rg-v">${Math.round(pct)}%</text></svg>`;
-}
 
 /* ---------- Cartão de culto ---------- */
 function statusCulto(c) {
@@ -537,23 +474,6 @@ function statusCulto(c) {
   if (agora >= fim) return reg ? ['done', 'Realizado'] : ['miss', 'Sem registro'];
   if (c.data === iso(hoje())) return ['today', `Hoje · ${relativo(ini)}`];
   return ['', relativo(ini)];
-}
-function cultoCard(c) {
-  const r = db.cultos[c.key], [st, stTxt] = statusCulto(c), d = parse(c.data);
-  const arrec = pode('financeiro') ? soma(db.entradas.filter(e => e.cultoKey === c.key)) : 0;
-  const pres = r && r.presentes !== '' && r.presentes != null;
-  const foot = [
-    pres ? `<span>${ic('users')} ${r.presentes} presentes</span>` : '',
-    arrec ? `<span>${ic('wallet')} ${brl(arrec)}</span>` : '',
-    r && r.pregador ? `<span>${ic('user')} ${esc(nomeCurto(r.pregador))}</span>` : '',
-  ].filter(Boolean).join('') || `<em>${st === 'done' || st === 'miss' ? 'Toque para registrar' : 'Programação fixa'}</em>`;
-  return `<button class="cc" style="--c1:${c.cor};--c2:${c.cor2}" data-act="abrirCulto" data-key="${c.key}">
-    <span class="cc-glow"></span>
-    <span class="cc-head"><span class="cc-ic">${ic(c.ic)}</span><span class="cc-st ${st}">${esc(stTxt)}</span></span>
-    <span class="cc-name">${esc(c.nome)}</span>
-    <span class="cc-when">${ic('clock')} ${DIAS_C[d.getDay()]}, ${fmtDM(c.data)} · ${c.inicio}–${c.fim}</span>
-    <span class="cc-foot">${foot}</span>
-  </button>`;
 }
 
 /* =====================================================================
@@ -574,134 +494,27 @@ function saldoAte(y, m) { const lim = prefixoMes(y, m) + '-99'; return (Number(d
    PAINEL
    ===================================================================== */
 function vPainel() {
-  const t = hoje(), y = t.getFullYear(), m = t.getMonth(), agora = new Date(), hIso = iso(t);
-  const fin = pode('financeiro');
-  const ant = new Date(y, m - 1, 1);
-  const r = resumoMes(y, m), ra = resumoMes(ant.getFullYear(), ant.getMonth());
-  const seis = mesesAtras(6, y, m);
-  const rs = seis.map(x => resumoMes(x.y, x.m));
-  const h = agora.getHours(), saud = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
-  const hojeC = cultosDoDia(t).filter(c => fimDoCulto(c) > agora);
-  const prox = proximosCultos(1)[0];
-  const g = IG();
-
-  let kpis;
-  if (fin) {
-    kpis = [
-      kpi({ ic: 'heart', c1: '#8b5cf6', c2: '#6366f1', label: `Dízimos · ${MESES_C[m]}`, valor: r.diz, delta: pctDelta(r.diz, ra.diz), spark: rs.map(s => s.diz), sub: `${r.e.filter(e => e.tipo === 'Dízimo').length} lançamentos` }),
-      kpi({ ic: 'gift', c1: '#06b6d4', c2: '#3b82f6', label: `Ofertas · ${MESES_C[m]}`, valor: r.ofe, delta: pctDelta(r.ofe, ra.ofe), spark: rs.map(s => s.ofe), sub: `${r.e.filter(e => e.tipo !== 'Dízimo').length} lançamentos` }),
-      kpi({ ic: 'receipt', c1: '#f43f5e', c2: '#f97316', label: `Despesas · ${MESES_C[m]}`, valor: r.des, delta: pctDelta(r.des, ra.des), inverso: true, spark: rs.map(s => s.des), sub: `${r.d.length} lançamentos` }),
-      kpi({ ic: 'wallet', c1: '#10b981', c2: '#14b8a6', label: 'Saldo em caixa', valor: saldoAte(y, m), spark: seis.map(x => saldoAte(x.y, x.m)), sub: `Resultado do mês ${brl(r.saldo)}` }),
-    ];
-  } else {
-    const comReg = cultosDoMes(y, m).map(c => db.cultos[c.key]).filter(x => x && x.presentes !== '' && x.presentes != null);
-    const media = comReg.length ? Math.round(comReg.reduce((s, x) => s + Number(x.presentes), 0) / comReg.length) : 0;
-    const evs = db.eventos.filter(e => { const d = diasAte(e.data); return d >= 0 && d <= 30; }).length;
-    kpis = [
-      kpi({ ic: 'users', c1: '#8b5cf6', c2: '#6366f1', label: 'Membros ativos', valor: db.membros.filter(x => x.ativo !== false).length, fmt: 'int', sub: `${db.membros.length} cadastrados` }),
-      kpi({ ic: 'calendar', c1: '#06b6d4', c2: '#3b82f6', label: `Cultos em ${MESES_C[m]}`, valor: comReg.length, fmt: 'int', sub: 'com registro de presença' }),
-      kpi({ ic: 'activity', c1: '#10b981', c2: '#14b8a6', label: 'Média de presença', valor: media, fmt: 'int', sub: 'pessoas por culto' }),
-      kpi({ ic: 'sparkles', c1: '#ec4899', c2: '#f97316', label: 'Eventos', valor: evs, fmt: 'int', sub: 'nos próximos 30 dias' }),
-    ];
-  }
-
-  const ini = prox ? inicioDoCulto(prox) : null, fim = prox ? fimDoCulto(prox) : null;
-  const nextHtml = prox ? `
-    <section class="next" style="--c1:${prox.cor};--c2:${prox.cor2}">
-      <div class="next-bg">${ic(prox.ic)}</div>
-      <div class="next-body">
-        <span class="eyebrow">${ic('zap')} Próximo culto</span>
-        <h2>${esc(prox.nome)}</h2>
-        <p>${ic('calendar')} ${DIAS[ini.getDay()]}, ${fmtData(prox.data)} · ${prox.inicio} às ${prox.fim}</p>
-        <div class="countdown" data-cd="${+ini}" data-cd-fim="${+fim}"></div>
-        <div class="next-actions">
-          <button class="btn glass" data-act="abrirCulto" data-key="${prox.key}">${ic('edit')} ${edita('cultos') ? 'Registrar culto' : 'Ver detalhes'}</button>
-          <a class="btn glass" href="#cultos">${ic('calendar')} Agenda completa</a>
-        </div>
-      </div>
-    </section>` : '';
-
-  const metaV = Number(db.config.meta) || 0;
-  const metaCard = fin && metaV > 0 ? `
-    <div class="card">${cardH('target', `Meta de ${MESES[m]}`, '#f59e0b', '#ec4899')}
-      <div class="meta-in">${ring(r.tot / metaV * 100, '#f59e0b', '#ec4899')}
-        <div><b class="big">${brl(r.tot)}</b><small>de ${brl(metaV)} em entradas</small><p>${r.tot >= metaV ? '🎉 Meta alcançada!' : `Faltam ${brl(metaV - r.tot)}`}</p></div></div></div>` : '';
-
-  let graficos = '';
-  if (fin) {
-    const doze = mesesAtras(12, y, m), rd = doze.map(x => resumoMes(x.y, x.m));
-    const porTipo = TIPOS_ENTRADA.map(tp => [tp, soma(r.e.filter(e => e.tipo === tp))]).filter(p => p[1] > 0);
-    graficos = `
-    <div class="grid g21">
-      <div class="card">${cardH('chart', 'Fluxo de caixa · últimos 12 meses', '#8b5cf6', '#06b6d4', `<span class="legend"><span><i style="background:#10b981"></i>Entradas</span><span><i style="background:#f43f5e"></i>Saídas</span></span>`)}
-        ${areaChart([{ nome: 'Entradas', cor: '#10b981', v: rd.map(s => s.tot) }, { nome: 'Saídas', cor: '#f43f5e', v: rd.map(s => s.des) }], doze.map(x => `${MESES_C[x.m]}/${String(x.y).slice(2)}`), { destaque: 11 })}
-      </div>
-      <div class="col">
-        <div class="card">${cardH('gift', `Entradas de ${MESES[m]}`, '#06b6d4', '#8b5cf6')}${donut(porTipo, porTipo.map(p => COR_ENTRADA[p[0]]), brlCurto(r.tot), 'no mês')}</div>
-        ${metaCard}
-      </div>
-    </div>`;
-  } else {
-    const ult = [];
-    for (let k = 0; k < 3 && ult.length < 10; k++) {
-      const d = new Date(y, m - k, 1);
-      cultosDoMes(d.getFullYear(), d.getMonth()).reverse().forEach(c => { const rr = db.cultos[c.key]; if (rr && rr.presentes !== '' && rr.presentes != null && ult.length < 10) ult.push({ c, p: Number(rr.presentes) }); });
-    }
-    ult.reverse();
-    graficos = ult.length > 1 ? `<div class="card">${cardH('activity', 'Presença nos últimos cultos', '#10b981', '#06b6d4')}
-      ${areaChart([{ nome: 'Presentes', cor: '#8b5cf6', v: ult.map(u => u.p) }], ult.map(u => fmtDM(u.c.data)), { fmt: v => Math.round(v), fmtTip: v => `${v} pessoas`, h: 220 })}</div>` : '';
-  }
-
-  const eventos = db.eventos.filter(e => e.data >= hIso).sort((a, b) => (a.data + (a.inicio || '')).localeCompare(b.data + (b.inicio || ''))).slice(0, 5);
-  const evHtml = eventos.length ? `<div class="list">${eventos.map(e => { const c = corDe(e.titulo); return `
-    <button class="li" data-act="editarEvento" data-id="${e.id}">${dbox(e.data, c, PALETA[(PALETA.indexOf(c) + 1) % PALETA.length])}
-      <span class="info"><b>${esc(e.titulo)}</b><small>${e.inicio ? esc(e.inicio) + ' · ' : ''}${esc(e.local || '')}</small></span>
-      <span class="pill" style="--p:${c}">${diasAte(e.data) === 0 ? 'hoje' : diasAte(e.data) === 1 ? 'amanhã' : `${diasAte(e.data)} dias`}</span>
-    </button>`; }).join('')}</div>` : vazioHtml('sparkles', 'Nenhum evento agendado.');
-
-  const aniv = db.membros.filter(mb => mb.ativo !== false && mb.nascimento && parse(mb.nascimento).getMonth() === m).sort((a, b) => parse(a.nascimento).getDate() - parse(b.nascimento).getDate());
-  const anivHtml = aniv.length ? `<div class="list">${aniv.slice(0, 7).map(mb => {
-    const d = parse(mb.nascimento).getDate(), ehHoje = d === t.getDate(), zap = linkZap(mb.telefone);
-    return `<div class="li">${avatar(mb.nome)}<span class="info"><b>${esc(mb.nome)}${ehHoje ? '<span class="tag-today">HOJE 🎂</span>' : ''}</b><small>${pad(d)}/${pad(m + 1)} · ${esc(mb.departamento || mb.cargo || '')}</small></span>${zap ? `<a class="btn ico" href="${zap}" target="_blank" rel="noopener" data-tip="Parabenizar no WhatsApp" aria-label="WhatsApp">${ic('msg')}</a>` : ''}</div>`;
-  }).join('')}</div>` : vazioHtml('cake', 'Nenhum aniversariante neste mês.');
-
-  let terceiro;
-  if (papel() === 'admin' && db.log.length) {
-    terceiro = `<div class="card">${cardH('activity', 'Atividade recente', '#06b6d4', '#10b981', `<button class="btn sm" data-act="irAdminLog">Ver tudo</button>`)}
-      <div class="list">${db.log.slice(0, 6).map(l => `<div class="li">${avatar(l.u)}<span class="info"><b>${esc(l.acao)}</b><small>${esc(l.u)} · ${fmtDataHora(l.t)}${l.det ? ' · ' + esc(l.det) : ''}</small></span></div>`).join('')}</div></div>`;
-  } else {
-    const doms = cultosDoMes(y, m).filter(c => parse(c.data).getDay() === 0 && c.tipo !== 'ebd');
-    terceiro = `<div class="card">${cardH('music', `Domingos à noite · ${MESES[m]}`, '#f97316', '#ec4899')}
-      <div class="list">${doms.map((c, i) => `<button class="li" data-act="abrirCulto" data-key="${c.key}">${dbox(c.data, c.cor, c.cor2)}<span class="info"><b>${i + 1}º domingo · ${esc(c.nome)}</b><small>19:30 às 21:00</small></span></button>`).join('')}</div></div>`;
-  }
-
+  const t = hoje(), agora = new Date();
+  const semana = [...Array(7)].map((_, i) => { const d = new Date(t); d.setDate(d.getDate() + i); return { d, itens: itensDoDia(d).filter(x => x.ate > agora) }; }).filter(x => x.itens.length);
+  const prox = semana[0] && { ...semana[0].itens[0], d: semana[0].d };
+  const quando = !prox ? '' : prox.ini <= agora ? 'Acontecendo agora' : iso(prox.d) === iso(t) ? 'Hoje' : diasAte(iso(prox.d)) === 1 ? 'Amanhã' : DIAS[prox.d.getDay()];
+  const pend = pendencias();
+  const aniv = db.membros.filter(m => m.ativo !== false && m.nascimento && diasProxAniv(m.nascimento) <= 7).sort((a, b) => diasProxAniv(a.nascimento) - diasProxAniv(b.nascimento));
+  const r = pode('financeiro') ? resumoMes(t.getFullYear(), t.getMonth()) : null;
   return `
-  <div class="welcome">
-    <div><h2>${saud}, <span>${esc((usuario.nome || '').split(' ')[0])}</span> 👋</h2>
-    <p>${hojeC.length ? `Hoje tem ${hojeC.map(c => `<b>${esc(c.nome)}</b> às ${c.inicio}`).join(' e ')}.` : 'Nenhum culto restante para hoje.'}</p></div>
-    <div class="clock" data-clock></div>
-  </div>
-  <div class="hero-row">
-    ${nextHtml}
-    <section class="church" style="background-image:url('img/igreja.jpg')">
-      <div class="church-in">
-        <img src="img/logo.png" alt="">
-        <span class="tag">${esc(g.extensao)} · desde ${esc(g.desde)}</span>
-        <b>${esc(g.nome)}</b>
-        <small>${ic('pin')} ${esc(enderecoCompleto())}</small>
-        <small>${ic('phone')} ${esc(g.telefone)}</small>
-      </div>
+  ${cab(`${DIAS[t.getDay()]}, ${t.getDate()} de ${MESES[t.getMonth()].toLowerCase()}`)}
+  ${prox ? `<button class="agora" ${prox.alvo}><span class="agora-h">${esc(prox.hora || 'Dia todo')}</span><span class="agora-t"><b>${esc(prox.nome)}</b><span>${quando}${prox.fim ? `, até ${esc(prox.fim)}` : ''}${prox.local ? `, ${esc(prox.local)}` : ''}</span></span></button>` : ''}
+  <div class="duas">
+    <section><h2>Próximos dias</h2>
+      ${semana.length ? semana.map(({ d, itens }) => `<div class="dia"><div class="dia-d"><b>${iso(d) === iso(t) ? 'Hoje' : DIAS[d.getDay()].replace('-feira', '')}</b><span>${fmtDM(iso(d))}</span></div><div>${itens.map(x => `<button class="ag" ${x.alvo}><i style="background:${x.cor}"></i><span class="ag-h">${esc(x.hora)}</span><span>${esc(x.nome)}</span></button>`).join('')}</div></div>`).join('') : '<p class="muted">Nada marcado para os próximos sete dias.</p>'}
     </section>
-  </div>
-  <div class="grid g4">${kpis.join('')}</div>
-  ${graficos}
-  <div class="card">${cardH('calendar', 'Programação dos próximos dias', '#8b5cf6', '#ec4899', '<a class="btn sm" href="#cultos">Ver agenda</a>')}
-    <div class="strip">${proximosCultos(8).map(cultoCard).join('')}</div>
-  </div>
-  <div class="grid g3">
-    <div class="card">${cardH('sparkles', 'Próximos eventos', '#ec4899', '#f97316', edita('eventos') ? `<button class="btn sm" data-act="novoEvento">${ic('plus')} Evento</button>` : '')}${evHtml}</div>
-    <div class="card">${cardH('cake', `Aniversariantes de ${MESES[m]}`, '#f59e0b', '#ec4899')}${anivHtml}</div>
-    ${terceiro}
+    <div>
+      ${pend.length ? `<section><h2>Para resolver</h2><ul class="pend">${pend.slice(0, 4).map(([x, b, a]) => `<li><span>${esc(x)}</span><button class="btn sm" ${a}>${b}</button></li>`).join('')}</ul>${pend.length > 4 ? `<p class="muted">E mais ${pend.length - 4}.</p>` : ''}</section>` : ''}
+      <section><h2>Aniversários da semana</h2>
+        ${aniv.length ? `<ul class="pend">${aniv.slice(0, 6).map(m => { const n = diasProxAniv(m.nascimento), z = linkZap(m.telefone); return `<li><span><b>${esc(m.nome)}</b><small>${n === 0 ? 'Hoje' : n === 1 ? 'Amanhã' : fmtDM(m.nascimento)}</small></span>${z ? `<a class="btn sm" href="${z}" target="_blank" rel="noopener">WhatsApp</a>` : ''}</li>`; }).join('')}</ul>` : '<p class="muted">Ninguém faz aniversário nos próximos sete dias.</p>'}
+      </section>
+      ${r ? `<section><h2>Caixa de ${MESES[t.getMonth()].toLowerCase()}</h2><table class="mini"><tbody><tr><td>Entrou</td><td class="num">${brl(r.tot)}</td></tr><tr><td>Saiu</td><td class="num">${brl(r.des)}</td></tr><tr><td><b>Resultado</b></td><td class="num"><b class="${r.saldo < 0 ? 'neg' : ''}">${brl(r.saldo)}</b></td></tr></tbody></table><p><a href="#financeiro">Abrir o financeiro</a></p></section>` : ''}
+    </div>
   </div>`;
 }
 
@@ -709,58 +522,20 @@ function vPainel() {
    AGENDA DE CULTOS
    ===================================================================== */
 function vCultos() {
-  const y = ui.y, m = ui.m, hIso = iso(hoje());
-  const evPorDia = {};
-  db.eventos.forEach(e => { (evPorDia[e.data] = evPorDia[e.data] || []).push(e); });
-  const modo = prefs.agenda === 'cards' ? 'cards' : 'cal';
-  let corpo = '';
-
-  // lista (celular)
-  let lista = '';
-  for (let d = new Date(y, m, 1); d.getMonth() === m; d.setDate(d.getDate() + 1)) {
-    const ds = iso(d), cs = cultosDoDia(new Date(d)), evs = evPorDia[ds] || [];
-    lista += cs.map(c => `<button class="li" data-act="abrirCulto" data-key="${c.key}">${dbox(ds, c.cor, c.cor2)}<span class="info"><b>${esc(c.nome)}${db.cultos[c.key] ? ' ✓' : ''}${ds === hIso ? '<span class="tag-today">HOJE</span>' : ''}</b><small>${DIAS[d.getDay()]} · ${c.inicio} às ${c.fim}</small></span></button>`).join('')
-      + evs.map(e => `<button class="li" data-act="editarEvento" data-id="${e.id}">${dbox(ds, '#ec4899', '#f97316')}<span class="info"><b>🎉 ${esc(e.titulo)}</b><small>${esc(e.inicio || '')} ${esc(e.local || '')}</small></span></button>`).join('');
+  const y = ui.y, m = ui.m, hIso = iso(hoje()), modo = prefs.agenda === 'lista' ? 'lista' : 'cal';
+  const evs = {}; db.eventos.forEach(e => { (evs[e.data] = evs[e.data] || []).push(e); });
+  const lista = cultosDoMes(y, m).map(c => { const r = db.cultos[c.key], [st, tx] = statusCulto(c); return `<tr class="clic" data-act="abrirCulto" data-key="${c.key}"><td><b>${fmtDM(c.data)}</b> <span class="muted">${DIAS_C[parse(c.data).getDay()]}, ${c.inicio}</span></td><td>${pill(c.nome, c.cor)}</td><td class="opc">${esc((r && r.pregador) || '')}</td><td class="num opc">${r && r.presentes !== '' ? r.presentes : ''}</td><td class="muted ${st === 'miss' ? 'falta' : ''}">${esc(tx)}</td></tr>`; }).join('');
+  const tabela = `<div class="table-wrap"><table><thead><tr><th>Data</th><th>Culto</th><th class="opc">Pregador</th><th class="num opc">Presentes</th><th>Situação</th></tr></thead><tbody>${lista}</tbody></table></div>`;
+  let cells = DIAS_C.map(d => `<div class="dow">${d}</div>`).join('');
+  const ini = new Date(y, m, 1 - new Date(y, m, 1).getDay()), ult = new Date(y, m + 1, 0), fim = new Date(y, m + 1, 6 - ult.getDay());
+  for (let d = new Date(ini); d <= fim; d.setDate(d.getDate() + 1)) {
+    const ds = iso(d);
+    cells += `<div class="day ${d.getMonth() !== m ? 'out' : ''} ${ds === hIso ? 'is-today' : ''}"><span class="n">${d.getDate()}</span>${cultosDoDia(new Date(d)).map(c => `<button class="ev-chip" style="--c:${c.cor}" data-act="abrirCulto" data-key="${c.key}" data-tip="${esc(c.nome)}, ${c.inicio} às ${c.fim}">${c.inicio} ${esc(c.curto)}</button>`).join('')}${(evs[ds] || []).map(e => `<button class="ev-chip evt" data-act="editarEvento" data-id="${e.id}" data-tip="${esc(e.titulo)}">${esc(e.inicio || '')} ${esc(e.titulo)}</button>`).join('')}</div>`;
   }
-
-  if (modo === 'cal') {
-    const ini = new Date(y, m, 1 - new Date(y, m, 1).getDay());
-    const ult = new Date(y, m + 1, 0), fim = new Date(y, m + 1, 6 - ult.getDay());
-    let cells = DIAS_C.map(d => `<div class="dow">${d}</div>`).join('');
-    for (let d = new Date(ini); d <= fim; d.setDate(d.getDate() + 1)) {
-      const ds = iso(d), fora = d.getMonth() !== m;
-      const chips = cultosDoDia(new Date(d)).map(c => `<button class="ev-chip" style="--c:${c.cor}" data-act="abrirCulto" data-key="${c.key}" data-tip="${esc(c.nome)} · ${c.inicio}–${c.fim}"><i></i><span>${c.inicio} ${esc(c.curto)}${db.cultos[c.key] ? ' ✓' : ''}</span></button>`).join('')
-        + (evPorDia[ds] || []).map(e => `<button class="ev-chip evt" data-act="editarEvento" data-id="${e.id}" data-tip="${esc(e.titulo)}"><i></i><span>${e.inicio ? esc(e.inicio) + ' ' : ''}${esc(e.titulo)}</span></button>`).join('');
-      cells += `<div class="day ${fora ? 'out' : ''} ${ds === hIso ? 'is-today' : ''}"><span class="n"><b>${d.getDate()}</b></span>${chips}</div>`;
-    }
-    corpo = `<div class="cal">${cells}</div>`;
-  } else {
-    const semanas = {};
-    const off = new Date(y, m, 1).getDay();
-    cultosDoMes(y, m).forEach(c => { const w = Math.floor((parse(c.data).getDate() - 1 + off) / 7); (semanas[w] = semanas[w] || []).push(c); });
-    corpo = `<div class="cards-mes">${Object.entries(semanas).map(([w, cs]) => `
-      <div class="week-h"><b>Semana ${Number(w) + 1}</b><small>${fmtDM(cs[0].data)} a ${fmtDM(cs[cs.length - 1].data)}</small></div>
-      <div class="cc-grid">${cs.map(cultoCard).join('')}</div>`).join('')}</div>`;
-  }
-
-  const doms = cultosDoMes(y, m).filter(c => parse(c.data).getDay() === 0 && c.tipo !== 'ebd');
-  const fixos = [['ebd', 'Domingo', '08:00 – 10:00'], ['celebracao', 'Domingo', '19:30 – 21:00 (escala ao lado)'], ['treinamento', 'Quarta-feira', '19:30 – 21:00'], ['oracao', 'Sexta-feira', '19:30 – 21:00'], ['circulo', 'Sábado', '07:00 – 08:00']];
   return `
-  <div class="toolbar no-print">${navMes()}
-    <div class="seg-c"><button class="${modo === 'cal' ? 'on' : ''}" data-act="agendaModo" data-modo="cal">${ic('calendar')} Calendário</button><button class="${modo === 'cards' ? 'on' : ''}" data-act="agendaModo" data-modo="cards">${ic('grid')} Cartões</button></div>
-    <span class="sp"></span>${edita('eventos') ? `<button class="btn primary" data-act="novoEvento">${ic('plus')} Novo evento</button>` : ''}
-  </div>
-  <div class="legend">${Object.values(TIPOS_CULTO).map(tc => `<span><i style="background:${tc.cor}"></i>${tc.nome}</span>`).join('')}<span><i style="background:#ec4899;outline:1px dashed #ec4899;outline-offset:1px"></i>Evento</span><span>✓ Com registro</span></div>
-  ${modo === 'cal' ? `${corpo}<div class="card cal-list"><div class="list">${lista || vazioHtml('calendar', 'Sem cultos.')}</div></div>` : corpo}
-  <div class="grid g2">
-    <div class="card">${cardH('clock', 'Programação semanal', '#8b5cf6', '#06b6d4')}
-      ${fixos.map(([tp, dia, hora]) => { const tc = TIPOS_CULTO[tp]; return `<div class="hor"><span class="cc-ic" style="--c1:${tc.cor};--c2:${tc.cor2}">${ic(tc.ic)}</span><span class="info"><b>${tp === 'celebracao' ? 'Culto da noite' : esc(tc.nome)}</b><small>${dia}</small></span><span class="when">${hora.split(' (')[0]}<small>${hora.includes('(') ? 'conforme escala' : ''}</small></span></div>`; }).join('')}
-    </div>
-    <div class="card">${cardH('music', `Escala dos domingos · ${MESES[m]}`, '#f97316', '#ec4899', `<small>${doms.length} domingos</small>`)}
-      <div class="list">${doms.map((c, i) => `<button class="li" data-act="abrirCulto" data-key="${c.key}">${dbox(c.data, c.cor, c.cor2)}<span class="info"><b>${i + 1}º domingo · ${esc(c.nome)}</b><small>19:30 às 21:00</small></span>${db.cultos[c.key] ? pill('Registrado', '#10b981') : ''}</button>`).join('')}</div>
-      <div class="note info" style="margin-top:12px">${ic('info')}<span>1º Senhoras · 2º Senhores · 3º Celebração · 4º Ceia. Mês com 5 domingos: Celebração no 3º e no 4º, Ceia no 5º.</span></div>
-    </div>
-  </div>`;
+  ${cab('Agenda', edita('eventos') ? `<button class="btn primary" data-act="novoEvento">Novo evento</button>` : '', 'agenda')}
+  <div class="toolbar no-print">${navMes()}<span class="sp"></span><div class="seg-c so-pc"><button class="${modo === 'cal' ? 'on' : ''}" data-act="agendaModo" data-modo="cal">Mês</button><button class="${modo === 'lista' ? 'on' : ''}" data-act="agendaModo" data-modo="lista">Lista</button></div></div>
+  ${modo === 'cal' ? `<div class="cal">${cells}</div><div class="cal-list">${tabela}</div>` : tabela}`;
 }
 
 function abrirCulto(key) {
@@ -773,7 +548,7 @@ function abrirCulto(key) {
   abrirModal({
     titulo: 'Culto',
     corpo: `
-      <div class="culto-head" style="--c1:${c.cor};--c2:${c.cor2}"><span class="cc-ic">${ic(c.ic)}</span><div style="flex:1"><b>${esc(c.nome)}</b><small>${DIAS[d.getDay()]}, ${fmtData(c.data)} · ${c.inicio} às ${c.fim}</small></div><span class="cc-st ${st === 'today' ? '' : st}" style="background:rgba(255,255,255,.2);color:#fff">${esc(stTxt)}</span></div>
+      <div class="culto-head" style="--c1:${c.cor};--c2:${c.cor2}"><span class="cc-ic">${ic(c.ic)}</span><div style="flex:1"><b>${esc(c.nome)}</b><small>${DIAS[d.getDay()]}, ${fmtData(c.data)} · ${c.inicio} às ${c.fim}</small></div><span class="cc-st ${st === 'today' ? '' : st}">${esc(stTxt)}</span></div>
       <fieldset class="fs" ${ro ? 'disabled' : ''}><div class="form-grid">
         ${campo('Dirigente', inp('dirigente', r.dirigente, 'text', 'list="lstPreg"'))}
         ${campo('Pregador / Preletor', inp('pregador', r.pregador, 'text', 'list="lstPreg"'))}
@@ -805,54 +580,27 @@ function salvarCulto(key, d, silencioso) {
    DÍZIMOS E OFERTAS
    ===================================================================== */
 function vFinanceiro() {
-  const r = resumoMes(ui.y, ui.m), ant = new Date(ui.y, ui.m - 1, 1), ra = resumoMes(ant.getFullYear(), ant.getMonth());
-  const diz = r.e.filter(e => e.tipo === 'Dízimo'), dizimistas = new Set(diz.map(e => e.membroId || e.nome)).size;
-  const of = soma(r.e.filter(e => e.tipo === 'Oferta')), outras = r.tot - r.diz - of;
-  const porTipo = TIPOS_ENTRADA.map(t => [t, soma(r.e.filter(e => e.tipo === t))]).filter(p => p[1] > 0);
-  const porForma = FORMAS.map(f => [f, soma(r.e.filter(e => e.forma === f))]).filter(p => p[1] > 0);
+  const y = ui.y, m = ui.m, r = resumoMes(y, m);
+  const doze = mesesAtras(12, y, m).map(x => { const k = resumoMes(x.y, x.m); return { l: MESES_C[x.m], e: k.tot, s: k.des }; });
+  const tipo = TIPOS_ENTRADA.map(t => [t, soma(r.e.filter(e => e.tipo === t))]).filter(p => p[1] > 0).sort((a, b) => b[1] - a[1]);
+  const cat = CAT_DESPESA.map(c => [c, soma(r.d.filter(d => d.categoria === c))]).filter(p => p[1] > 0).sort((a, b) => b[1] - a[1]);
+  const meta = Number(db.config.meta) || 0;
   return `
-  <div class="toolbar no-print">${navMes()}<span class="sp"></span>
-    <button class="btn" data-act="exportarCSV">${ic('download')} Exportar CSV</button>
-    ${edita('financeiro') ? `<button class="btn primary" data-act="novaEntrada">${ic('plus')} Novo lançamento</button>` : ''}
-  </div>
-  <div class="grid g4">
-    ${kpi({ ic: 'heart', c1: '#8b5cf6', c2: '#6366f1', label: 'Dízimos', valor: r.diz, delta: pctDelta(r.diz, ra.diz), sub: `${dizimistas} dizimista(s)` })}
-    ${kpi({ ic: 'gift', c1: '#06b6d4', c2: '#3b82f6', label: 'Ofertas', valor: of, sub: `${r.e.filter(e => e.tipo === 'Oferta').length} lançamentos` })}
-    ${kpi({ ic: 'sparkles', c1: '#ec4899', c2: '#f97316', label: 'Outras entradas', valor: outras, sub: 'Missões, votos, campanhas' })}
-    ${kpi({ ic: 'wallet', c1: '#10b981', c2: '#14b8a6', label: 'Total do mês', valor: r.tot, delta: pctDelta(r.tot, ra.tot), sub: `${r.e.length} lançamentos` })}
-  </div>
-  <div class="grid g21">
-    <div class="card">
-      <div class="toolbar no-print" style="margin-bottom:14px">
-        ${sel('ftipo', [['', 'Todos os tipos'], ...TIPOS_ENTRADA], ui.f.tipo, 'data-filter="tipo" aria-label="Filtrar por tipo"')}
-        <input type="search" placeholder="Buscar por nome…" value="${esc(ui.f.busca)}" data-filter="busca" aria-label="Buscar">
-      </div>
-      <div id="part">${tabEntradas()}</div>
-    </div>
-    <div class="col">
-      <div class="card">${cardH('chart', 'Por tipo', '#8b5cf6', '#ec4899')}${donut(porTipo, porTipo.map(p => COR_ENTRADA[p[0]]), brlCurto(r.tot), 'total')}</div>
-      <div class="card">${cardH('wallet', 'Por forma de pagamento', '#06b6d4', '#10b981')}${donut(porForma, porForma.map(p => COR_FORMA[p[0]]), String(r.e.length), 'lançamentos')}</div>
-    </div>
-  </div>`;
+  ${cab('Financeiro', '', 'financeiro')}
+  <div class="toolbar no-print">${navMes()}</div>
+  ${numeros([['Entrou', brl(r.tot), meta ? `${Math.round(r.tot / meta * 100)}% da meta de ${brl(meta)}` : ''], ['Saiu', brl(r.des)], ['Resultado do mês', brl(r.saldo), '', r.saldo < 0 ? 'neg' : ''], ['Saldo em caixa', brl(saldoAte(y, m)), `até o fim de ${MESES[m].toLowerCase()}`]])}
+  <section><h2>Últimos doze meses <span class="chave"><i class="b-e"></i>Entrou <i class="b-s"></i>Saiu</span></h2>${barrasAno(doze)}</section>
+  <div class="duas iguais"><section><h2>De onde veio</h2>${barrasH(tipo)}</section><section><h2>Para onde foi</h2>${barrasH(cat)}</section></div>`;
 }
 function tabEntradas() {
   const q = norm(ui.f.busca), ed = edita('financeiro');
   const rows = noMes(db.entradas, ui.y, ui.m).filter(e => (!ui.f.tipo || e.tipo === ui.f.tipo) && (!q || norm(e.nome).includes(q))).sort((a, b) => b.data.localeCompare(a.data));
-  if (!rows.length) return vazioHtml('wallet', `Nenhum lançamento em ${MESES[ui.m]} de ${ui.y}.`, ed ? `<button class="btn primary sm" data-act="novaEntrada">${ic('plus')} Lançar agora</button>` : '');
+  if (!rows.length) return vazioHtml('wallet', ui.f.tipo || q ? 'Nenhum lançamento com esse filtro.' : `Nenhuma entrada em ${MESES[ui.m].toLowerCase()} de ${ui.y}.`);
   return `<div class="table-wrap"><table>
-    <thead><tr><th>Data</th><th>Nome</th><th>Tipo</th><th>Culto</th><th class="num">Valor</th><th></th></tr></thead>
-    <tbody>${rows.map(e => { const c = cultoPorKey(e.cultoKey); return `<tr>
-      <td><b>${fmtDM(e.data)}</b><small>${DIAS_C[parse(e.data).getDay()]}</small></td>
-      <td><div class="who-cell">${avatar(e.nome || 'Anônimo')}<div><b>${esc(e.nome || 'Anônimo')}</b><small>${esc(e.forma)}</small></div></div></td>
-      <td>${pill(e.tipo, COR_ENTRADA[e.tipo] || '#64748b')}</td>
-      <td>${c ? `<span class="pill" style="--p:${c.cor}"><i></i>${esc(c.curto)}</span>` : '<span class="muted">—</span>'}</td>
-      <td class="num"><b>${brl(e.valor)}</b></td>
-      <td class="actions">
-        <button class="btn ico" data-act="recibo" data-id="${e.id}" data-tip="Imprimir recibo" aria-label="Recibo">${ic('printer')}</button>
-        ${ed ? `<button class="btn ico" data-act="editarEntrada" data-id="${e.id}" data-tip="Editar" aria-label="Editar">${ic('edit')}</button><button class="btn ico danger" data-act="excluirEntrada" data-id="${e.id}" data-tip="Excluir" aria-label="Excluir">${ic('trash')}</button>` : ''}
-      </td></tr>`; }).join('')}</tbody>
-    <tfoot><tr><td colspan="4">Total ${ui.f.tipo || ui.f.busca ? 'filtrado' : 'do mês'}</td><td class="num">${brl(soma(rows))}</td><td></td></tr></tfoot>
-  </table></div>`;
+    <thead><tr><th>Data</th><th>Nome</th><th>Tipo</th><th class="opc">Culto</th><th class="opc">Forma</th><th class="num">Valor</th><th><span class="sr">Ações</span></th></tr></thead>
+    <tbody>${rows.map(e => `<tr><td>${fmtDM(e.data)}</td><td>${e.membroId && pode('membros') ? `<a href="#membro/${e.membroId}">${esc(e.nome)}</a>` : esc(e.nome || 'Anônimo')}</td><td>${esc(e.tipo)}</td><td class="opc muted">${esc((cultoPorKey(e.cultoKey) || {}).curto || '')}</td><td class="opc muted">${esc(e.forma)}</td><td class="num"><b>${brl(e.valor)}</b></td>
+      <td class="actions"><button class="btn ico" data-act="recibo" data-id="${e.id}" data-tip="Imprimir recibo" aria-label="Imprimir recibo">${ic('printer')}</button>${ed ? `<button class="btn ico" data-act="editarEntrada" data-id="${e.id}" data-tip="Editar" aria-label="Editar">${ic('edit')}</button><button class="btn ico" data-act="excluirEntrada" data-id="${e.id}" data-tip="Excluir" aria-label="Excluir">${ic('trash')}</button>` : ''}</td></tr>`).join('')}</tbody>
+    <tfoot><tr><td colspan="3">Total</td><td class="opc"></td><td class="opc"></td><td class="num">${brl(soma(rows))}</td><td></td></tr></tfoot></table></div>`;
 }
 function opcoesCultos(ds, selecionado) {
   const lista = ds ? cultosDoDia(parse(ds)) : [];
@@ -889,7 +637,7 @@ function abrirEntrada(id, pre = {}) {
       if (id) db.entradas[db.entradas.findIndex(x => x.id === id)] = reg; else db.entradas.push(reg);
       registrar(id ? 'Editou lançamento' : 'Lançou entrada', `${reg.tipo} ${brl(reg.valor)} · ${reg.nome}`);
       salvar(); toast(id ? 'Lançamento atualizado.' : `${reg.tipo} de ${brl(reg.valor)} lançado.`, 'ok');
-      if (rotaAtual === 'financeiro') { const [yy, mm] = reg.data.split('-').map(Number); ui.y = yy; ui.m = mm - 1; }
+      if (rotaAtual === 'entradas') { const [yy, mm] = reg.data.split('-').map(Number); ui.y = yy; ui.m = mm - 1; }
       render();
     },
   });
@@ -914,32 +662,19 @@ function recibo(id) {
    DESPESAS
    ===================================================================== */
 function vDespesas() {
-  const r = resumoMes(ui.y, ui.m), ant = new Date(ui.y, ui.m - 1, 1), ra = resumoMes(ant.getFullYear(), ant.getMonth());
-  const porCat = CAT_DESPESA.map(c => [c, soma(r.d.filter(d => d.categoria === c))]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
   return `
-  <div class="toolbar no-print">${navMes()}<span class="sp"></span>${edita('despesas') ? `<button class="btn primary" data-act="novaDespesa">${ic('plus')} Nova despesa</button>` : ''}</div>
-  <div class="grid g3">
-    ${kpi({ ic: 'receipt', c1: '#f43f5e', c2: '#f97316', label: 'Despesas do mês', valor: r.des, delta: pctDelta(r.des, ra.des), inverso: true, sub: `${r.d.length} lançamentos` })}
-    ${kpi({ ic: 'trendUp', c1: '#10b981', c2: '#14b8a6', label: 'Entradas do mês', valor: r.tot, sub: 'dízimos + ofertas' })}
-    ${kpi({ ic: 'wallet', c1: '#8b5cf6', c2: '#06b6d4', label: 'Resultado do mês', valor: r.saldo, sub: r.saldo >= 0 ? 'Saldo positivo' : 'Atenção: saldo negativo' })}
-  </div>
-  <div class="grid g21">
-    <div class="card">
-      <div class="toolbar no-print" style="margin-bottom:14px">${sel('fcat', [['', 'Todas as categorias'], ...CAT_DESPESA], ui.f.cat, 'data-filter="cat" aria-label="Filtrar categoria"')}</div>
-      <div id="part">${tabDespesas()}</div>
-    </div>
-    <div class="card">${cardH('chart', 'Por categoria', '#f43f5e', '#f97316')}${donut(porCat, porCat.map((p, i) => PALETA[(i + 7) % PALETA.length]), brlCurto(r.des), 'gastos')}</div>
-  </div>`;
+  ${cab('Financeiro', edita('despesas') ? `<button class="btn primary" data-act="novaDespesa">Lançar despesa</button>` : '', 'financeiro')}
+  <div class="toolbar no-print">${navMes()}<span class="sp"></span>${sel('fcat', [['', 'Todas as categorias'], ...CAT_DESPESA], ui.f.cat, 'data-filter="cat" aria-label="Filtrar por categoria"')}</div>
+  <div id="part">${tabDespesas()}</div>`;
 }
 function tabDespesas() {
   const ed = edita('despesas');
   const rows = noMes(db.despesas, ui.y, ui.m).filter(d => !ui.f.cat || d.categoria === ui.f.cat).sort((a, b) => b.data.localeCompare(a.data));
-  if (!rows.length) return vazioHtml('receipt', `Nenhuma despesa em ${MESES[ui.m]} de ${ui.y}.`);
+  if (!rows.length) return vazioHtml('receipt', `Nenhuma despesa em ${MESES[ui.m].toLowerCase()} de ${ui.y}.`);
   return `<div class="table-wrap"><table>
-    <thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th class="num">Valor</th><th></th></tr></thead>
-    <tbody>${rows.map(d => `<tr><td><b>${fmtDM(d.data)}</b><small>${DIAS_C[parse(d.data).getDay()]}</small></td><td><b>${esc(d.descricao)}</b><small>${esc(d.forma)}</small></td><td>${pill(d.categoria, corDe(d.categoria))}</td><td class="num"><b>${brl(d.valor)}</b></td>
-      <td class="actions">${ed ? `<button class="btn ico" data-act="editarDespesa" data-id="${d.id}" data-tip="Editar" aria-label="Editar">${ic('edit')}</button><button class="btn ico danger" data-act="excluirDespesa" data-id="${d.id}" data-tip="Excluir" aria-label="Excluir">${ic('trash')}</button>` : ''}</td></tr>`).join('')}</tbody>
-    <tfoot><tr><td colspan="3">Total</td><td class="num">${brl(soma(rows))}</td><td></td></tr></tfoot></table></div>`;
+    <thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th class="opc">Forma</th><th class="num">Valor</th><th><span class="sr">Ações</span></th></tr></thead>
+    <tbody>${rows.map(d => `<tr><td>${fmtDM(d.data)}</td><td>${esc(d.descricao)}</td><td>${esc(d.categoria)}</td><td class="opc muted">${esc(d.forma)}</td><td class="num"><b>${brl(d.valor)}</b></td><td class="actions">${ed ? `<button class="btn ico" data-act="editarDespesa" data-id="${d.id}" data-tip="Editar" aria-label="Editar">${ic('edit')}</button><button class="btn ico" data-act="excluirDespesa" data-id="${d.id}" data-tip="Excluir" aria-label="Excluir">${ic('trash')}</button>` : ''}</td></tr>`).join('')}</tbody>
+    <tfoot><tr><td colspan="3">Total</td><td class="opc"></td><td class="num">${brl(soma(rows))}</td><td></td></tr></tfoot></table></div>`;
 }
 function abrirDespesa(id) {
   if (!edita('despesas')) return;
@@ -968,26 +703,18 @@ function abrirDespesa(id) {
    MEMBROS
    ===================================================================== */
 function vMembros() {
-  const ativos = db.membros.filter(mb => mb.ativo !== false);
-  const modo = prefs.membros === 'lista' ? 'lista' : 'cards';
   return `
+  ${cab('Membros', edita('membros') ? `<button class="btn primary" data-act="novoMembro">Cadastrar membro</button>` : '')}
   <div class="toolbar no-print">
-    <input type="search" placeholder="Buscar por nome, telefone ou cargo…" value="${esc(ui.f.mbusca)}" data-filter="mbusca" aria-label="Buscar membro">
-    <div class="seg-c"><button class="${modo === 'cards' ? 'on' : ''}" data-act="membrosModo" data-v="cards">${ic('grid')} Cartões</button><button class="${modo === 'lista' ? 'on' : ''}" data-act="membrosModo" data-v="lista">${ic('list')} Lista</button></div>
-    <span class="sp"></span>${edita('membros') ? `<button class="btn primary" data-act="novoMembro">${ic('plus')} Novo membro</button>` : ''}
+    <input type="search" class="cresce" placeholder="Buscar por nome, telefone ou cargo" value="${esc(ui.f.mbusca)}" data-filter="mbusca" aria-label="Buscar membro">
+    ${sel('fdep', [['', 'Todos os departamentos'], ...DEPTOS], ui.f.depto, 'data-filter="depto" aria-label="Departamento"')}
+    ${sel('fsit', [['ativos', 'Ativos'], ['inativos', 'Inativos'], ['todos', 'Ativos e inativos']], ui.f.sit || 'ativos', 'data-filter="sit" aria-label="Situação"')}
   </div>
-  <div class="grid g4">
-    ${kpi({ ic: 'users', c1: '#8b5cf6', c2: '#6366f1', label: 'Membros ativos', valor: ativos.length, fmt: 'int', sub: `${db.membros.length - ativos.length} inativo(s)` })}
-    ${kpi({ ic: 'cake', c1: '#f59e0b', c2: '#ec4899', label: `Aniversariantes · ${MESES_C[hoje().getMonth()]}`, valor: ativos.filter(mb => mb.nascimento && parse(mb.nascimento).getMonth() === hoje().getMonth()).length, fmt: 'int', sub: 'neste mês' })}
-    ${kpi({ ic: 'shield', c1: '#06b6d4', c2: '#3b82f6', label: 'Obreiros', valor: ativos.filter(mb => OBREIROS.includes(mb.cargo)).length, fmt: 'int', sub: 'com cargo ministerial' })}
-    ${kpi({ ic: 'sparkles', c1: '#10b981', c2: '#14b8a6', label: 'Batizados', valor: ativos.filter(mb => mb.batismo).length, fmt: 'int', sub: 'nas águas' })}
-  </div>
-  <div class="seg-c no-print">${[['', 'Todos'], ...DEPTOS.map(d => [d, d])].map(([v, l]) => `<button class="${ui.f.depto === v ? 'on' : ''}" data-act="filtroDepto" data-v="${esc(v)}">${v ? `<i class="dot" style="background:${COR_DEPTO[v]};width:8px;height:8px"></i>` : ''}${l} <small>${v ? ativos.filter(mb => mb.departamento === v).length : ativos.length}</small></button>`).join('')}</div>
   <div id="part">${tabMembros()}</div>`;
 }
 function filtrarMembros() {
-  const q = norm(ui.f.mbusca);
-  return db.membros.filter(mb => (!ui.f.depto || mb.departamento === ui.f.depto) && (!q || norm(`${mb.nome} ${mb.telefone} ${mb.cargo}`).includes(q))).sort((a, b) => a.nome.localeCompare(b.nome));
+  const q = norm(ui.f.mbusca), s = ui.f.sit || 'ativos';
+  return db.membros.filter(mb => (s === 'todos' || (mb.ativo !== false) === (s === 'ativos')) && (!ui.f.depto || mb.departamento === ui.f.depto) && (!q || norm(`${mb.nome} ${mb.telefone} ${mb.cargo}`).includes(q))).sort((a, b) => a.nome.localeCompare(b.nome));
 }
 const idade = ds => { if (!ds) return null; const n = parse(ds), t = hoje(); let a = t.getFullYear() - n.getFullYear(); if (t.getMonth() < n.getMonth() || (t.getMonth() === n.getMonth() && t.getDate() < n.getDate())) a--; return a; };
 const anosDesde = ds => { const a = idade(ds); return a === null ? null : Math.max(0, a); };
@@ -999,137 +726,44 @@ function diasProxAniv(ds) {
   return Math.round((p - t) / 86400000);
 }
 function tabMembros() {
-  const ano = String(hoje().getFullYear()), ed = edita('membros'), fin = pode('financeiro');
   const rows = filtrarMembros();
-  if (!rows.length) return `<div class="card">${vazioHtml('users', 'Nenhum membro encontrado.', ed ? `<button class="btn primary sm" data-act="novoMembro">${ic('plus')} Cadastrar membro</button>` : '')}</div>`;
-  if (prefs.membros !== 'lista') {
-    return `<div class="mb-grid">${rows.map(mb => {
-      const c1 = COR_DEPTO[mb.departamento] || corDe(mb.nome), dd = diasProxAniv(mb.nascimento), id = idade(mb.nascimento);
-      return `<a class="mbc" href="#membro/${mb.id}" style="--c1:${c1};--c2:${PALETA[(PALETA.indexOf(corDe(mb.cargo || 'x')) + 2) % PALETA.length]}">
-        <span class="mbc-cover"></span>
-        ${avatar(mb.nome, 'xl', mb.foto)}
-        <b>${esc(mb.nome)}</b>
-        <span class="mbc-cargo">${esc(mb.cargo || 'Membro')}${mb.departamento ? ' · ' + esc(mb.departamento) : ''}</span>
-        <span class="mbc-tags">${mb.ativo !== false ? pill('Ativo', '#10b981') : pill('Inativo', '#64748b')}${dd === 0 ? pill('Aniversário hoje 🎂', '#ec4899') : dd !== null && dd <= 7 ? pill(`Aniversário em ${dd}d`, '#f59e0b') : ''}</span>
-        <span class="mbc-foot"><span>${ic('cake')} ${id !== null ? id + ' anos' : '—'}</span><span>${ic('phone')} ${esc(mb.telefone || '—')}</span></span>
-      </a>`;
-    }).join('')}</div>`;
-  }
-  return `<div class="card"><div class="table-wrap"><table>
-    <thead><tr><th>Membro</th><th>Departamento</th><th>Contato</th><th>Aniversário</th><th>Situação</th>${fin ? `<th class="num">Dízimos ${ano}</th>` : ''}<th></th></tr></thead>
-    <tbody>${rows.map(mb => {
-      const zap = linkZap(mb.telefone);
-      const diz = fin ? soma(db.entradas.filter(e => e.membroId === mb.id && e.tipo === 'Dízimo' && e.data.startsWith(ano))) : 0;
-      return `<tr><td><a class="who-cell" href="#membro/${mb.id}" style="color:inherit">${avatar(mb.nome, '', mb.foto)}<div><b>${esc(mb.nome)}</b><small>${esc(mb.cargo)}</small></div></a></td>
-      <td>${mb.departamento ? pill(mb.departamento, COR_DEPTO[mb.departamento] || '#64748b') : '<span class="muted">—</span>'}</td>
-      <td>${mb.telefone ? `${esc(mb.telefone)}${zap ? ` <a href="${zap}" target="_blank" rel="noopener" data-tip="Abrir WhatsApp" aria-label="WhatsApp" style="display:inline-flex;vertical-align:middle">${ic('msg')}</a>` : ''}` : '<span class="muted">—</span>'}</td>
-      <td>${fmtDM(mb.nascimento) || '<span class="muted">—</span>'}</td>
-      <td>${mb.ativo !== false ? pill('Ativo', '#10b981') : pill('Inativo', '#64748b')}</td>
-      ${fin ? `<td class="num">${diz ? brl(diz) : '<span class="muted">—</span>'}</td>` : ''}
-      <td class="actions"><a class="btn ico" href="#membro/${mb.id}" data-tip="Ver perfil" aria-label="Ver perfil">${ic('user')}</a>${ed ? `<button class="btn ico" data-act="editarMembro" data-id="${mb.id}" data-tip="Editar" aria-label="Editar">${ic('edit')}</button><button class="btn ico danger" data-act="excluirMembro" data-id="${mb.id}" data-tip="Excluir" aria-label="Excluir">${ic('trash')}</button>` : ''}</td></tr>`;
-    }).join('')}</tbody></table></div></div>`;
+  if (!rows.length) return vazioHtml('users', db.membros.length ? 'Ninguém com esse filtro.' : 'Nenhum membro cadastrado ainda. Cada membro que você cadastrar ganha uma pasta própria no computador.');
+  return `<div class="table-wrap"><table>
+    <thead><tr><th>Nome</th><th class="opc">Cargo</th><th class="opc">Departamento</th><th class="opc">Telefone</th></tr></thead>
+    <tbody>${rows.map(mb => `<tr class="clic" data-act="irPara" data-v="membro/${mb.id}"><td><a class="who-cell" href="#membro/${mb.id}">${avatar(mb.nome, '', mb.foto)}<span><b>${esc(mb.nome)}</b>${mb.ativo === false ? '<small>Inativo</small>' : `<small class="so-cel">${esc(mb.cargo || '')}</small>`}</span></a></td><td class="opc">${esc(mb.cargo || '')}</td><td class="opc">${esc(mb.departamento || '')}</td><td class="opc">${esc(mb.telefone || '')}</td></tr>`).join('')}</tbody></table></div>
+    <p class="muted conta">${rows.length === 1 ? '1 pessoa' : `${rows.length} pessoas`}</p>`;
 }
 
 /* ---------- Perfil do membro ---------- */
 function vPerfil(id) {
   const mb = db.membros.find(x => x.id === id);
-  if (!mb) return `<div class="card">${vazioHtml('user', db.membros.length ? 'Membro não encontrado.' : 'Carregando…', '<a class="btn sm" href="#membros">Voltar</a>')}</div>`;
-  const c1 = COR_DEPTO[mb.departamento] || corDe(mb.nome), c2 = PALETA[(PALETA.indexOf(c1) + 1) % PALETA.length];
-  const id_ = idade(mb.nascimento), tempo = anosDesde(mb.desde), batAnos = anosDesde(mb.batismo), dd = diasProxAniv(mb.nascimento);
-  const zap = linkZap(mb.telefone), fin = pode('financeiro'), ed = edita('membros');
-  const meu = usuario && usuario.membroId === mb.id;
-  const linha = (icone, rot, val) => `<div class="pf-row"><span class="pf-ic">${ic(icone)}</span><span><small>${rot}</small><b>${val ? esc(val) : '<span class="muted">Não informado</span>'}</b></span></div>`;
-
-  // Linha do tempo da vida cristã
-  const marcos = [
-    [mb.nascimento, 'cake', 'Nascimento', id_ !== null ? `${id_} anos de idade` : '', '#f59e0b'],
-    [mb.conversao, 'heart', 'Conversão', '', '#ec4899'],
-    [mb.batismo, 'sparkles', 'Batismo nas águas', batAnos !== null ? `há ${batAnos} ano(s)` : '', '#06b6d4'],
-    [mb.batismoES, 'flame', 'Batismo no Espírito Santo', '', '#f97316'],
-    [mb.desde, 'church', 'Membro da igreja', tempo !== null ? `há ${tempo} ano(s)` : '', '#8b5cf6'],
-  ].filter(m => m[0]).sort((a, b) => a[0].localeCompare(b[0]));
-
-  // Participação nos cultos
-  const part = Object.entries(db.cultos).filter(([, r]) => r && (r.pregador === mb.nome || r.dirigente === mb.nome)).map(([k, r]) => ({ c: cultoPorKey(k), r })).filter(x => x.c).sort((a, b) => b.c.data.localeCompare(a.c.data));
-  const pregou = part.filter(x => x.r.pregador === mb.nome).length, dirigiu = part.filter(x => x.r.dirigente === mb.nome).length;
-
-  // Contribuições
-  let contrib = '';
-  if (fin) {
-    const t = hoje(), doze = mesesAtras(12, t.getFullYear(), t.getMonth());
-    const minhas = db.entradas.filter(e => e.membroId === mb.id).sort((a, b) => b.data.localeCompare(a.data));
-    const serie = doze.map(x => soma(minhas.filter(e => e.tipo === 'Dízimo' && e.data.startsWith(prefixoMes(x.y, x.m)))));
-    const ano = soma(minhas.filter(e => e.tipo === 'Dízimo' && e.data.startsWith(String(t.getFullYear()))));
-    const mesesFieis = serie.filter(v => v > 0).length;
-    contrib = `<div class="card">${cardH('heart', 'Dízimos e ofertas', '#8b5cf6', '#ec4899', `<small>${mesesFieis} de 12 meses</small>`)}
-      <div class="pf-mini">
-        <div><small>Dízimos em ${t.getFullYear()}</small><b>${brl(ano)}</b></div>
-        <div><small>Média mensal (12m)</small><b>${brl(serie.reduce((s, v) => s + v, 0) / 12)}</b></div>
-        <div><small>Último lançamento</small><b>${minhas[0] ? fmtData(minhas[0].data) : '—'}</b></div>
-      </div>
-      ${serie.some(v => v > 0) ? areaChart([{ nome: 'Dízimos', cor: '#8b5cf6', v: serie }], doze.map(x => MESES_C[x.m]), { h: 200, destaque: 11 }) : vazioHtml('heart', 'Nenhum dízimo registrado nos últimos 12 meses.')}
-      ${minhas.length ? `<div class="table-wrap" style="margin-top:10px"><table><thead><tr><th>Data</th><th>Tipo</th><th>Forma</th><th class="num">Valor</th></tr></thead><tbody>${minhas.slice(0, 6).map(e => `<tr><td>${fmtData(e.data)}</td><td>${pill(e.tipo, COR_ENTRADA[e.tipo] || '#64748b')}</td><td>${esc(e.forma)}</td><td class="num"><b>${brl(e.valor)}</b></td></tr>`).join('')}</tbody></table></div>` : ''}
-    </div>`;
-  }
-
+  if (!mb) return vazioHtml('user', db.membros.length ? 'Este membro não existe mais.' : 'Carregando…', '<a class="btn" href="#membros">Ver membros</a>');
+  const zap = linkZap(mb.telefone), ed = edita('membros'), fin = pode('financeiro'), anos = idade(mb.nascimento);
+  const guias = [['dados', 'Dados'], ['igreja', 'Vida na igreja'], ...(fin ? [['contribuicoes', 'Contribuições']] : []), ['cultos', 'Cultos'], ...(pode('membros') ? [['arquivos', 'Arquivos']] : [])];
+  const guia = guias.some(g => g[0] === rotaSub) ? rotaSub : 'dados';
+  const linhas = l => `<dl class="ficha">${l.map(([r, v]) => `<div><dt>${r}</dt><dd>${v ? esc(v) : '<span class="muted">Não informado</span>'}</dd></div>`).join('')}</dl>`;
+  const corpo = {
+    dados: () => linhas([['Nascimento', mb.nascimento ? `${fmtData(mb.nascimento)} (${anos} anos)` : ''], ['Sexo', mb.sexo], ['Estado civil', mb.estadoCivil], ['Cônjuge', mb.conjuge], ['Profissão', mb.profissao], ['Telefone', mb.telefone], ['E-mail', mb.email], ['Endereço', mb.endereco]]) + (mb.obs ? `<h3>Observações</h3><p class="texto">${esc(mb.obs)}</p>` : ''),
+    igreja: () => {
+      const tempo = [[mb.conversao, 'Conversão'], [mb.batismo, 'Batismo nas águas'], [mb.batismoES, 'Batismo no Espírito Santo'], [mb.desde, 'Entrou para a igreja']].filter(x => x[0]).sort((a, b) => a[0].localeCompare(b[0]));
+      return linhas([['Cargo', mb.cargo], ['Departamento', mb.departamento], ['Ministérios', mb.ministerios]]) + `<h3>Caminhada</h3>${tempo.length ? `<ol class="linha">${tempo.map(([d, t]) => `<li><time>${fmtData(d)}</time><b>${t}</b></li>`).join('')}</ol>` : '<p class="muted">Sem datas de conversão ou batismo.</p>'}`;
+    },
+    contribuicoes: () => {
+      const l = db.entradas.filter(e => e.membroId === mb.id).sort((a, b) => b.data.localeCompare(a.data)), ano = String(hoje().getFullYear());
+      return l.length ? `${numeros([[`Dízimos em ${ano}`, brl(soma(l.filter(e => e.tipo === 'Dízimo' && e.data.startsWith(ano))))], ['Último lançamento', fmtData(l[0].data)]])}<div class="table-wrap"><table><thead><tr><th>Data</th><th>Tipo</th><th class="opc">Forma</th><th class="num">Valor</th></tr></thead><tbody>${l.slice(0, 60).map(e => `<tr><td>${fmtData(e.data)}</td><td>${esc(e.tipo)}</td><td class="opc">${esc(e.forma)}</td><td class="num">${brl(e.valor)}</td></tr>`).join('')}</tbody></table></div>` : vazioHtml('wallet', 'Nenhuma contribuição registrada.');
+    },
+    cultos: () => {
+      const l = Object.entries(db.cultos).filter(([, r]) => r.pregador === mb.nome || r.dirigente === mb.nome).map(([k, r]) => [cultoPorKey(k), r]).filter(x => x[0]).sort((a, b) => b[0].data.localeCompare(a[0].data));
+      return l.length ? `<div class="table-wrap"><table><thead><tr><th>Data</th><th>Culto</th><th>Participação</th><th class="opc">Tema</th></tr></thead><tbody>${l.map(([c, r]) => `<tr class="clic" data-act="abrirCulto" data-key="${c.key}"><td>${fmtData(c.data)}</td><td>${esc(c.nome)}</td><td>${r.pregador === mb.nome ? 'Pregou' : 'Dirigiu'}</td><td class="opc">${esc(r.tema || '')}</td></tr>`).join('')}</tbody></table></div>` : vazioHtml('calendar', 'Ainda não pregou nem dirigiu nos cultos registrados.');
+    },
+    arquivos: () => '<div id="arqs"><p class="muted">Abrindo a pasta…</p></div>',
+  }[guia]();
   return `
-  <div class="toolbar no-print">
-    ${pode('membros') ? `<a class="btn" href="#membros">${ic('left')} Membros</a>` : ''}
-    <span class="sp"></span>
-    <button class="btn" data-act="imprimirFicha" data-id="${mb.id}">${ic('printer')} Imprimir ficha</button>
-    ${ed ? `<button class="btn primary" data-act="editarMembro" data-id="${mb.id}">${ic('edit')} Editar perfil</button>` : ''}
-  </div>
-  <section class="pf-hero" style="--c1:${c1};--c2:${c2}">
-    <div class="pf-cover"><span></span><span></span></div>
-    <div class="pf-main">
-      <div class="pf-foto">${avatar(mb.nome, 'xxl', mb.foto)}${mb.ativo !== false ? '<i class="pf-on" data-tip="Membro ativo"></i>' : ''}</div>
-      <div class="pf-id">
-        <h2>${esc(mb.nome)}${meu ? ' <small class="pf-eu">Você</small>' : ''}</h2>
-        <div class="pf-tags">${pill(mb.cargo || 'Membro', OBREIROS.includes(mb.cargo) ? '#f97316' : '#8b5cf6')}${mb.departamento ? pill(mb.departamento, COR_DEPTO[mb.departamento] || '#64748b') : ''}${mb.ativo !== false ? pill('Ativo', '#10b981') : pill('Inativo', '#64748b')}${mb.ministerios ? mb.ministerios.split(',').map(s => s.trim()).filter(Boolean).slice(0, 4).map(s => pill(s, corDe(s))).join('') : ''}</div>
-        <p>${ic('church')} ${esc(IG().nome)} · ${esc(IG().extensao)}</p>
-      </div>
-      <div class="pf-act">
-        ${zap ? `<a class="btn primary" href="${zap}" target="_blank" rel="noopener">${ic('msg')} WhatsApp</a>` : ''}
-        ${mb.telefone ? `<a class="btn" href="tel:${esc(String(mb.telefone).replace(/[^\d+]/g, ''))}">${ic('phone')} Ligar</a>` : ''}
-        ${mb.email ? `<a class="btn" href="mailto:${esc(mb.email)}">${ic('msg')} E-mail</a>` : ''}
-      </div>
-    </div>
-    <div class="pf-stats">
-      <div><b>${id_ !== null ? id_ : '—'}</b><small>anos de idade</small></div>
-      <div><b>${tempo !== null ? tempo : '—'}</b><small>anos na igreja</small></div>
-      <div><b>${batAnos !== null ? batAnos : '—'}</b><small>anos de batismo</small></div>
-      <div><b>${dd === null ? '—' : dd === 0 ? '🎂' : dd}</b><small>${dd === 0 ? 'aniversário hoje!' : 'dias p/ aniversário'}</small></div>
-      <div><b>${pregou + dirigiu}</b><small>cultos ministrados</small></div>
-    </div>
-  </section>
-  <div class="grid g3">
-    <div class="card">${cardH('user', 'Dados pessoais', c1, c2)}
-      ${linha('calendar', 'Nascimento', mb.nascimento ? `${fmtData(mb.nascimento)}${id_ !== null ? ` · ${id_} anos` : ''}` : '')}
-      ${linha('user', 'Sexo', mb.sexo)}
-      ${linha('heart', 'Estado civil', mb.estadoCivil)}
-      ${linha('users', 'Cônjuge', mb.conjuge)}
-      ${linha('cap', 'Profissão', mb.profissao)}
-    </div>
-    <div class="card">${cardH('phone', 'Contato e endereço', '#10b981', '#06b6d4')}
-      ${linha('phone', 'Telefone / WhatsApp', mb.telefone)}
-      ${linha('msg', 'E-mail', mb.email)}
-      ${linha('pin', 'Endereço', mb.endereco)}
-      ${linha('shield', 'Cargo', mb.cargo)}
-      ${linha('sparkles', 'Ministérios', mb.ministerios)}
-    </div>
-    <div class="card">${cardH('flame', 'Vida cristã', '#f97316', '#ec4899')}
-      ${marcos.length ? `<div class="timeline">${marcos.map(([d, i, t, sub, cor]) => `<div class="tl-it" style="--c:${cor}"><span class="tl-dot">${ic(i)}</span><div><b>${t}</b><small>${fmtData(d)}${sub ? ' · ' + sub : ''}</small></div></div>`).join('')}</div>` : vazioHtml('flame', 'Sem datas registradas.')}
-    </div>
-  </div>
-  <div class="grid ${fin ? 'g21' : 'g2'}">
-    ${contrib || ''}
-    <div class="col">
-      <div class="card">${cardH('music', 'Participação nos cultos', '#6366f1', '#06b6d4', `<small>pregou ${pregou} · dirigiu ${dirigiu}</small>`)}
-        ${part.length ? `<div class="list">${part.slice(0, 6).map(x => `<button class="li" data-act="abrirCulto" data-key="${x.c.key}">${dbox(x.c.data, x.c.cor, x.c.cor2)}<span class="info"><b>${esc(x.c.nome)}</b><small>${x.r.pregador === mb.nome ? 'Pregou' : 'Dirigiu'}${x.r.tema ? ' · ' + esc(x.r.tema) : ''}</small></span></button>`).join('')}</div>` : vazioHtml('music', 'Ainda não ministrou em cultos registrados.')}
-      </div>
-      <div class="card">${cardH('book', 'Observações', '#64748b', '#8b5cf6')}<p class="pf-obs">${mb.obs ? esc(mb.obs) : '<span class="muted">Nenhuma observação.</span>'}</p></div>
-    </div>
-  </div>`;
+  ${pode('membros') ? `<a class="voltar no-print" href="#membros">${ic('left')} Membros</a>` : ''}
+  <header class="pessoa">${avatar(mb.nome, 'xl', mb.foto)}<div><h1>${esc(mb.nome)}</h1><p>${esc(mb.cargo || 'Membro')}${mb.departamento ? `, ${esc(mb.departamento)}` : ''}${mb.ativo === false ? ' (inativo)' : ''}</p></div>
+    <div class="cab-a no-print">${zap ? `<a class="btn" href="${zap}" target="_blank" rel="noopener">WhatsApp</a>` : ''}<button class="btn" data-act="imprimirFicha" data-id="${mb.id}">Imprimir ficha</button>${ed ? `<button class="btn primary" data-act="editarMembro" data-id="${mb.id}">Editar</button>` : ''}</div></header>
+  <div class="pasta"><nav class="guias" aria-label="Pasta do membro">${guias.map(([k, l]) => `<a href="#membro/${mb.id}/${k}" ${guia === k ? 'class="on" aria-current="page"' : ''}>${l}</a>`).join('')}</nav><div class="pasta-c">${corpo}</div></div>
+  ${ed && guia === 'dados' ? `<p class="no-print"><button class="lnk perigo" data-act="excluirMembro" data-id="${mb.id}">Excluir este membro</button></p>` : ''}`;
 }
 function fichaMembro(id) {
   const mb = db.membros.find(x => x.id === id); if (!mb) return;
@@ -1144,59 +778,55 @@ function abrirMembro(id) {
   const mb = id ? db.membros.find(x => x.id === id) : { cargo: 'Membro', ativo: true, departamento: '' };
   if (!mb) return;
   if (!edita('membros')) { if (id) location.hash = '#membro/' + id; return; }
+  const painel = (k, html) => `<div data-painel="${k}" ${k === 'pessoal' ? '' : 'hidden'}><div class="form-grid">${html}</div></div>`;
   abrirModal({
-    titulo: id ? 'Editar perfil do membro' : 'Novo membro',
-    largo: true,
+    titulo: id ? `Editar ${esc(nomeCurto(mb.nome))}` : 'Cadastrar membro',
     corpo: `
-      <div class="foto-up">
-        <span id="fotoPrev">${avatar(mb.nome || '?', 'xxl', mb.foto)}</span>
-        <div><b>Foto do perfil</b><small>JPG ou PNG. A imagem é reduzida automaticamente.</small>
-          <div class="toolbar" style="margin-top:8px"><label class="btn sm">${ic('upload')} Escolher foto<input type="file" accept="image/*" id="fotoFile" hidden></label><button type="button" class="btn sm danger" id="fotoDel">${ic('trash')} Remover</button></div></div>
-        <input type="hidden" name="foto" value="${esc(mb.foto || '')}">
-      </div>
-      <div class="sec-t">${ic('user')} Dados pessoais</div>
-      <div class="form-grid">
-        ${campo('Nome completo *', inp('nome', mb.nome || '', 'text', 'required'), 'full')}
-        ${campo('Data de nascimento', inp('nascimento', mb.nascimento || '', 'date'))}
+      <div class="seg-c m-abas">${[['pessoal', 'Pessoal'], ['contato', 'Contato'], ['igreja', 'Igreja']].map(([k, l]) => `<button type="button" data-aba="${k}" class="${k === 'pessoal' ? 'on' : ''}">${l}</button>`).join('')}</div>
+      ${painel('pessoal', `
+        <div class="foto-up full"><span id="fotoPrev">${avatar(mb.nome || '?', 'xl', mb.foto)}</span><div class="toolbar"><label class="btn sm">Escolher foto<input type="file" accept="image/*" id="fotoFile" hidden></label><button type="button" class="btn sm" id="fotoDel">Remover foto</button></div><input type="hidden" name="foto" value="${esc(mb.foto || '')}"></div>
+        ${campo('Nome completo', inp('nome', mb.nome || '', 'text', 'required'), 'full')}
+        ${campo('Nascimento', inp('nascimento', mb.nascimento || '', 'date'))}
         ${campo('Sexo', sel('sexo', ['', 'Masculino', 'Feminino'], mb.sexo || ''))}
         ${campo('Estado civil', sel('estadoCivil', ESTADO_CIVIL, mb.estadoCivil || ''))}
         ${campo('Cônjuge', inp('conjuge', mb.conjuge || '', 'text', 'list="lstMembros"'))}
-        ${campo('Profissão', inp('profissao', mb.profissao || ''))}
-        ${campo('Telefone / WhatsApp', inp('telefone', mb.telefone || '', 'tel', 'placeholder="(93) 9 0000-0000"'))}
+        ${campo('Profissão', inp('profissao', mb.profissao || ''), 'full')}`)}
+      ${painel('contato', `
+        ${campo('Telefone ou WhatsApp', inp('telefone', mb.telefone || '', 'tel', 'placeholder="(93) 90000-0000"'))}
         ${campo('E-mail', inp('email', mb.email || '', 'email'))}
         ${campo('Endereço', inp('endereco', mb.endereco || ''), 'full')}
-      </div>
-      <div class="sec-t">${ic('church')} Vida na igreja</div>
-      <div class="form-grid">
+        ${campo('Observações', txt('obs', mb.obs || ''), 'full')}`)}
+      ${painel('igreja', `
         ${campo('Cargo', sel('cargo', CARGOS, mb.cargo))}
-        ${campo('Departamento', sel('departamento', [['', '—'], ...DEPTOS], mb.departamento))}
-        ${campo('Data de conversão', inp('conversao', mb.conversao || '', 'date'))}
+        ${campo('Departamento', sel('departamento', [['', 'Nenhum'], ...DEPTOS], mb.departamento))}
+        ${campo('Conversão', inp('conversao', mb.conversao || '', 'date'))}
         ${campo('Batismo nas águas', inp('batismo', mb.batismo || '', 'date'))}
         ${campo('Batismo no Espírito Santo', inp('batismoES', mb.batismoES || '', 'date'))}
-        ${campo('Membro desde', inp('desde', mb.desde || '', 'date'))}
-        ${campo('Ministérios (separe por vírgula)', inp('ministerios', mb.ministerios || '', 'text', 'placeholder="Ex.: Louvor, EBD, Recepção"'), 'full')}
-        ${campo('Observações', txt('obs', mb.obs || ''), 'full')}
-        <label class="switch full"><input type="checkbox" name="ativo" ${mb.ativo !== false ? 'checked' : ''}> Membro ativo</label>
-      </div>
+        ${campo('Entrou para a igreja em', inp('desde', mb.desde || '', 'date'))}
+        ${campo('Ministérios, separados por vírgula', inp('ministerios', mb.ministerios || '', 'text', 'placeholder="Louvor, recepção"'), 'full')}
+        <label class="switch full"><input type="checkbox" name="ativo" ${mb.ativo !== false ? 'checked' : ''}> Membro ativo</label>`)}
       <datalist id="lstMembros">${db.membros.filter(x => x.id !== id).map(x => `<option value="${esc(x.nome)}">`).join('')}</datalist>`,
     aoAbrir: f => {
-      const atualizar = () => { $('#fotoPrev').innerHTML = avatar(f.nome.value || '?', 'xxl', f.foto.value); };
-      $('#fotoFile').addEventListener('change', async ev => {
-        const file = ev.target.files[0]; if (!file) return;
-        try { f.foto.value = await reduzirFoto(file); atualizar(); } catch (e) { toast('Não foi possível ler esta imagem.', 'err'); }
-      });
+      const atualizar = () => { $('#fotoPrev').innerHTML = avatar(f.nome.value || '?', 'xl', f.foto.value); };
+      $$('[data-aba]', f).forEach(b => b.addEventListener('click', () => mostrarPainel(b.dataset.aba)));
+      $('#fotoFile').addEventListener('change', async ev => { const file = ev.target.files[0]; if (!file) return; try { f.foto.value = await reduzirFoto(file); atualizar(); } catch (e) { toast('Esta imagem não abriu. Use uma foto JPG ou PNG.', 'err'); } });
       $('#fotoDel').addEventListener('click', () => { f.foto.value = ''; atualizar(); });
-      f.nome.addEventListener('input', atualizar);
+      if (!id) f.nome.focus();
     },
     aoSalvar: f => {
       const campos = ['nome', 'telefone', 'email', 'nascimento', 'sexo', 'estadoCivil', 'conjuge', 'profissao', 'cargo', 'departamento', 'conversao', 'batismo', 'batismoES', 'desde', 'ministerios', 'endereco', 'obs', 'foto'];
       const reg = { id: id || uid(), ativo: f.ativo === 'on' };
       campos.forEach(k => { reg[k] = String(f[k] ?? '').trim(); });
-      if (!reg.nome) { toast('Informe o nome.', 'warn'); return false; }
-      if (id) { db.membros[db.membros.findIndex(x => x.id === id)] = reg; db.entradas.forEach(e => { if (e.membroId === id) e.nome = reg.nome; }); }
-      else db.membros.push(reg);
+      if (!reg.nome) { mostrarPainel('pessoal'); toast('Escreva o nome do membro.', 'warn'); return false; }
+      if (id) {
+        const antigo = mb.nome;
+        db.membros[db.membros.findIndex(x => x.id === id)] = reg;
+        db.entradas.forEach(e => { if (e.membroId === id) e.nome = reg.nome; });
+        // Mantém a ligação com os cultos quando o nome é corrigido
+        if (antigo !== reg.nome) Object.values(db.cultos).forEach(r => { if (r.pregador === antigo) r.pregador = reg.nome; if (r.dirigente === antigo) r.dirigente = reg.nome; });
+      } else db.membros.push(reg);
       registrar(id ? 'Editou membro' : 'Cadastrou membro', reg.nome);
-      salvar(); toast('Perfil salvo.', 'ok');
+      salvar(); toast(id ? 'Membro salvo.' : 'Membro cadastrado.', 'ok');
       if (!id) location.hash = '#membro/' + reg.id; else render();
     },
   });
@@ -1206,28 +836,12 @@ function abrirMembro(id) {
    EVENTOS
    ===================================================================== */
 function vEventos() {
-  const h = iso(hoje());
-  let evs = db.eventos.slice();
-  if (ui.f.evt === 'proximos') evs = evs.filter(e => e.data >= h);
-  if (ui.f.evt === 'passados') evs = evs.filter(e => e.data < h);
-  evs.sort((a, b) => (a.data + (a.inicio || '')).localeCompare(b.data + (b.inicio || '')) * (ui.f.evt === 'passados' ? -1 : 1));
+  const h = iso(hoje()), f = ui.f.evt;
+  const evs = db.eventos.filter(e => (f === 'passados' ? e.data < h : e.data >= h)).sort((a, b) => (a.data + (a.inicio || '')).localeCompare(b.data + (b.inicio || '')) * (f === 'passados' ? -1 : 1));
   return `
-  <div class="toolbar no-print">
-    <div class="seg-c">${[['proximos', 'Próximos'], ['passados', 'Passados'], ['todos', 'Todos']].map(([v, l]) => `<button class="${ui.f.evt === v ? 'on' : ''}" data-act="filtroEvt" data-v="${v}">${l}</button>`).join('')}</div>
-    <span class="sp"></span>${edita('eventos') ? `<button class="btn primary" data-act="novoEvento">${ic('plus')} Novo evento</button>` : ''}
-  </div>
-  ${evs.length ? `<div class="ev-grid">${evs.map(e => {
-    const d = parse(e.data), c1 = corDe(e.titulo), c2 = PALETA[(PALETA.indexOf(c1) + 1) % PALETA.length], dd = diasAte(e.data);
-    const quando = dd < 0 ? pill(`há ${-dd} dia(s)`, '#64748b') : dd === 0 ? pill('Hoje', '#f43f5e') : dd === 1 ? pill('Amanhã', '#f97316') : pill(`em ${dd} dias`, c1);
-    return `<button class="evc" style="--c1:${c1};--c2:${c2}" data-act="editarEvento" data-id="${e.id}">
-      <span class="evc-date"><b>${pad(d.getDate())}</b><span>${MESES_C[d.getMonth()]}</span><small>${d.getFullYear()}</small></span>
-      <span class="evc-body"><b>${esc(e.titulo)}</b>
-        <small>${ic('clock')} ${DIAS[d.getDay()]}${e.inicio ? ' · ' + esc(e.inicio) + (e.fim ? ' às ' + esc(e.fim) : '') : ''}</small>
-        ${e.local ? `<small>${ic('pin')} ${esc(e.local)}</small>` : ''}
-        ${e.responsavel ? `<small>${ic('user')} ${esc(e.responsavel)}</small>` : ''}
-        ${e.descricao ? `<p>${esc(e.descricao)}</p>` : ''}
-        <span class="evc-when">${quando}</span></span>
-    </button>`; }).join('')}</div>` : `<div class="card">${vazioHtml('sparkles', 'Nenhum evento por aqui.', edita('eventos') ? `<button class="btn primary sm" data-act="novoEvento">${ic('plus')} Criar evento</button>` : '')}</div>`}`;
+  ${cab('Agenda', edita('eventos') ? `<button class="btn primary" data-act="novoEvento">Novo evento</button>` : '', 'agenda')}
+  <div class="toolbar no-print"><div class="seg-c"><button class="${f !== 'passados' ? 'on' : ''}" data-act="filtroEvt" data-v="proximos">Próximos</button><button class="${f === 'passados' ? 'on' : ''}" data-act="filtroEvt" data-v="passados">Passados</button></div></div>
+  ${evs.length ? `<div class="table-wrap"><table><thead><tr><th>Data</th><th>Evento</th><th class="opc">Local</th><th class="opc">Responsável</th></tr></thead><tbody>${evs.map(e => `<tr class="clic" data-act="editarEvento" data-id="${e.id}"><td><b>${fmtData(e.data)}</b><small>${DIAS[parse(e.data).getDay()]}${e.inicio ? `, ${esc(e.inicio)}` : ''}</small></td><td><b>${esc(e.titulo)}</b>${e.descricao ? `<small>${esc(e.descricao)}</small>` : ''}</td><td class="opc">${esc(e.local || '')}</td><td class="opc">${esc(e.responsavel || '')}</td></tr>`).join('')}</tbody></table></div>` : vazioHtml('calendar', f === 'passados' ? 'Nenhum evento passado.' : 'Nenhum evento marcado. Congressos, batismos e ensaios aparecem aqui.')}`;
 }
 function abrirEvento(id) {
   const e = id ? db.eventos.find(x => x.id === id) : { data: iso(hoje()), inicio: '19:30', local: 'Templo – ' + IG().cidade };
@@ -1260,151 +874,65 @@ function abrirEvento(id) {
    RELATÓRIOS
    ===================================================================== */
 function vRelatorios() {
-  const y = ui.y, m = ui.m, r = resumoMes(y, m), g = IG();
-  const porTipo = TIPOS_ENTRADA.map(t => [t, soma(r.e.filter(e => e.tipo === t))]).filter(p => p[1] > 0);
-  const porForma = FORMAS.map(f => [f, soma(r.e.filter(e => e.forma === f))]).filter(p => p[1] > 0);
-  const porCat = CAT_DESPESA.map(c => [c, soma(r.d.filter(d => d.categoria === c))]).filter(p => p[1] > 0).sort((a, b) => b[1] - a[1]);
-  const anual = MESES_C.map((_, i) => resumoMes(y, i));
-  const hIso = iso(hoje());
-  const cultos = cultosDoMes(y, m).filter(c => c.data <= hIso || db.cultos[c.key]).map(c => ({ ...c, r: db.cultos[c.key] || {}, arrec: soma(db.entradas.filter(e => e.cultoKey === c.key)) }));
-  const comP = cultos.filter(c => c.r.presentes !== undefined && c.r.presentes !== '');
-  const totP = comP.reduce((s, c) => s + Number(c.r.presentes), 0), totV = cultos.reduce((s, c) => s + (Number(c.r.visitantes) || 0), 0);
-  const mapa = {};
-  r.e.filter(e => e.tipo === 'Dízimo').forEach(e => { const k = e.nome || 'Anônimo'; mapa[k] = (mapa[k] || 0) + e.valor; });
-  const dizimistas = Object.entries(mapa).sort((a, b) => a[0].localeCompare(b[0]));
+  const y = ui.y, m = ui.m, r = resumoMes(y, m), g = IG(), hIso = iso(hoje());
+  const grupo = (l, k) => Object.entries(l.reduce((o, x) => { o[x[k]] = (o[x[k]] || 0) + Number(x.valor); return o; }, {})).sort((a, b) => b[1] - a[1]);
+  const tab = (l, tot) => `<table class="mini"><tbody>${l.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${brl(v)}</td></tr>`).join('')}<tr><td><b>Total</b></td><td class="num"><b>${brl(tot)}</b></td></tr></tbody></table>`;
+  const diz = grupo(r.e.filter(e => e.tipo === 'Dízimo'), 'nome').sort((a, b) => a[0].localeCompare(b[0]));
+  const cultos = cultosDoMes(y, m).filter(c => db.cultos[c.key] && c.data <= hIso);
   return `
-  <div class="toolbar no-print">${navMes()}<span class="sp"></span><button class="btn primary" data-act="imprimir">${ic('printer')} Imprimir relatório</button></div>
-  <div class="print-head"><img src="img/logo.png" alt=""><div><b style="font-size:18px">${esc(g.nome)} – ${esc(g.extensao)}</b><br>Relatório financeiro e de cultos · ${MESES[m]} de ${y}<br><small>${esc(enderecoCompleto())}</small></div></div>
-  <div class="grid g4">
-    ${kpi({ ic: 'trendUp', c1: '#10b981', c2: '#14b8a6', label: 'Entradas', valor: r.tot, sub: `${r.e.length} lançamentos` })}
-    ${kpi({ ic: 'trendDown', c1: '#f43f5e', c2: '#f97316', label: 'Saídas', valor: r.des, sub: `${r.d.length} lançamentos` })}
-    ${kpi({ ic: 'activity', c1: '#8b5cf6', c2: '#6366f1', label: 'Resultado do mês', valor: r.saldo, sub: r.saldo >= 0 ? 'positivo' : 'negativo' })}
-    ${kpi({ ic: 'wallet', c1: '#06b6d4', c2: '#3b82f6', label: 'Saldo em caixa', valor: saldoAte(y, m), sub: `acumulado até ${MESES_C[m]}/${y}` })}
-  </div>
-  <div class="card">${cardH('chart', `Movimento de ${y}`, '#8b5cf6', '#06b6d4', `<span class="legend"><span><i style="background:#10b981"></i>Entradas</span><span><i style="background:#f43f5e"></i>Saídas</span></span>`)}
-    ${areaChart([{ nome: 'Entradas', cor: '#10b981', v: anual.map(a => a.tot) }, { nome: 'Saídas', cor: '#f43f5e', v: anual.map(a => a.des) }], MESES_C, { destaque: m })}</div>
-  <div class="grid g3">
-    <div class="card">${cardH('gift', 'Entradas por tipo', '#8b5cf6', '#ec4899')}${donut(porTipo, porTipo.map(p => COR_ENTRADA[p[0]]), brlCurto(r.tot), 'entradas')}</div>
-    <div class="card">${cardH('wallet', 'Por forma de pagamento', '#06b6d4', '#10b981')}${donut(porForma, porForma.map(p => COR_FORMA[p[0]]), String(r.e.length), 'lançamentos')}</div>
-    <div class="card">${cardH('receipt', 'Despesas por categoria', '#f43f5e', '#f97316')}${donut(porCat, porCat.map((p, i) => PALETA[(i + 7) % PALETA.length]), brlCurto(r.des), 'saídas')}</div>
-  </div>
-  <div class="grid g21">
-    <div class="card">${cardH('users', 'Frequência dos cultos', '#10b981', '#06b6d4', `<small>${comP.length} com presença · média ${comP.length ? Math.round(totP / comP.length) : 0} · ${totV} visitante(s)</small>`)}
-      ${cultos.length ? `<div class="table-wrap"><table><thead><tr><th>Data</th><th>Culto</th><th>Pregador</th><th class="num">Pres.</th><th class="num">Visit.</th><th class="num">Arrecadado</th></tr></thead><tbody>
-        ${cultos.map(c => `<tr><td>${fmtDM(c.data)}</td><td>${pill(c.curto, c.cor)}</td><td>${esc(c.r.pregador || '—')}</td><td class="num">${c.r.presentes ?? '—'}</td><td class="num">${c.r.visitantes ?? '—'}</td><td class="num">${c.arrec ? brl(c.arrec) : '—'}</td></tr>`).join('')}
-      </tbody></table></div>` : vazioHtml('calendar', 'Sem cultos realizados neste mês.')}</div>
-    <div class="card">${cardH('heart', `Dizimistas (${dizimistas.length})`, '#8b5cf6', '#6366f1')}
-      ${dizimistas.length ? `<div class="table-wrap"><table><thead><tr><th>Nome</th><th class="num">Valor</th></tr></thead><tbody>${dizimistas.map(([n, v]) => `<tr><td><div class="who-cell">${avatar(n)}<b>${esc(n)}</b></div></td><td class="num">${brl(v)}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total</td><td class="num">${brl(dizimistas.reduce((s, d) => s + d[1], 0))}</td></tr></tfoot></table></div>` : vazioHtml('heart', 'Nenhum dízimo neste mês.')}</div>
-  </div>`;
+  ${cab('Financeiro', `<button class="btn primary" data-act="imprimir">Imprimir</button>`, 'financeiro')}
+  <div class="toolbar no-print">${navMes()}</div>
+  <article class="folha">
+    <header><img src="img/logo.png" alt=""><div><h2>Relatório de ${MESES[m].toLowerCase()} de ${y}</h2><p>${esc(g.nome)}, ${esc(g.extensao)}</p></div></header>
+    <div class="duas iguais"><section><h3>Entradas</h3>${tab(grupo(r.e, 'tipo'), r.tot)}</section><section><h3>Saídas</h3>${tab(grupo(r.d, 'categoria'), r.des)}</section></div>
+    <section><h3>Fechamento</h3><table class="mini"><tbody><tr><td>Resultado do mês</td><td class="num">${brl(r.saldo)}</td></tr><tr><td><b>Saldo em caixa no fim do mês</b></td><td class="num"><b>${brl(saldoAte(y, m))}</b></td></tr></tbody></table></section>
+    ${diz.length ? `<section><h3>Dizimistas (${diz.length})</h3>${tab(diz, r.diz)}</section>` : ''}
+    ${cultos.length ? `<section><h3>Cultos realizados</h3><table class="mini"><thead><tr><th>Data</th><th>Culto</th><th>Pregador</th><th class="num">Presentes</th></tr></thead><tbody>${cultos.map(c => { const k = db.cultos[c.key]; return `<tr><td>${fmtDM(c.data)}</td><td>${esc(c.nome)}</td><td>${esc(k.pregador || '')}</td><td class="num">${k.presentes ?? ''}</td></tr>`; }).join('')}</tbody></table></section>` : ''}
+  </article>`;
 }
 
 /* =====================================================================
    A IGREJA
    ===================================================================== */
 function vIgreja() {
-  const g = IG(), zap = linkZap(g.telefone);
-  const mapa = `https://maps.google.com/maps?q=${encodeURIComponent(enderecoBusca())}&z=16&output=embed`;
-  const fixos = [['ebd', 'Domingo', '08:00 – 10:00'], ['senhoras', 'Domingo · 1º do mês', '19:30 – 21:00'], ['senhores', 'Domingo · 2º do mês', '19:30 – 21:00'], ['celebracao', 'Domingo · 3º (e 4º se houver 5)', '19:30 – 21:00'], ['ceia', 'Domingo · último do mês', '19:30 – 21:00'], ['treinamento', 'Quarta-feira', '19:30 – 21:00'], ['oracao', 'Sexta-feira', '19:30 – 21:00'], ['circulo', 'Sábado', '07:00 – 08:00']];
+  const g = IG(), zap = linkZap(g.telefone), mapa = `https://maps.google.com/maps?q=${encodeURIComponent(enderecoBusca())}&z=16&output=embed`;
+  const hor = [['Domingo', '08:00 às 10:00', 'Escola Bíblica Dominical'], ['Domingo', '19:30 às 21:00', 'Culto da noite'], ['Quarta-feira', '19:30 às 21:00', 'Culto de Treinamento'], ['Sexta-feira', '19:30 às 21:00', 'Culto de Oração'], ['Sábado', '07:00 às 08:00', 'Círculo de Oração']];
   return `
-  <section class="ig-hero" style="background-image:url('img/igreja.jpg')">
-    <div class="ig-in"><img src="img/logo.png" alt="Logo"><div><span class="eyebrow">${ic('church')} Desde ${esc(g.desde)} · ${hoje().getFullYear() - Number(g.desde)} anos</span><h2>${esc(g.nome)}</h2><p>${esc(g.extensao)}</p></div></div>
-  </section>
-  <div class="grid g4">
-    <div class="card info-tile"><span class="ic-b" style="--c1:#8b5cf6;--c2:#06b6d4">${ic('pin')}</span><div><small>Endereço</small><b>${esc(g.endereco)}</b><span class="muted">${esc(g.bairro)}, ${esc(g.cidade)} – ${esc(g.uf)} · ${esc(g.cep)}</span></div></div>
-    <div class="card info-tile"><span class="ic-b" style="--c1:#10b981;--c2:#14b8a6">${ic('phone')}</span><div><small>Telefone</small><b>${esc(g.telefone || '—')}</b>${zap ? `<a href="${zap}" target="_blank" rel="noopener">Abrir WhatsApp ↗</a>` : ''}</div></div>
-    <div class="card info-tile"><span class="ic-b" style="--c1:#f97316;--c2:#ec4899">${ic('users')}</span><div><small>Pastor e pastora</small><b>${esc(g.pastor || 'Pastor: não informado')}</b><span class="muted">${esc(g.pastora ? 'Pastora ' + g.pastora : 'Pastora: não informada')}</span>${papel() === 'admin' ? '<br><a href="#admin" data-act="irAdminIgreja">Editar dados</a>' : ''}</div></div>
-    <div class="card info-tile"><span class="ic-b" style="--c1:#f59e0b;--c2:#f97316">${ic('calendar')}</span><div><small>Fundação</small><b>${esc(g.desde)}</b><span class="muted">${esc(g.extensao)}</span></div></div>
+  ${cab('Igreja', papel() === 'admin' ? `<button class="btn" data-act="irAdminIgreja">Editar dados</button>` : '', 'igreja')}
+  <img class="fachada" src="img/igreja.jpg" alt="Fachada do templo em Curuá">
+  <div class="duas iguais">
+    <section><h2>${esc(g.nome)}</h2><dl class="ficha"><div><dt>Vínculo</dt><dd>${esc(g.extensao)}</dd></div><div><dt>Fundação</dt><dd>${esc(g.desde)}</dd></div><div><dt>Pastor</dt><dd>${g.pastor ? esc(g.pastor) : '<span class="muted">Não informado</span>'}</dd></div><div><dt>Pastora</dt><dd>${g.pastora ? esc(g.pastora) : '<span class="muted">Não informado</span>'}</dd></div><div><dt>Telefone</dt><dd>${zap ? `<a href="${zap}" target="_blank" rel="noopener">${esc(g.telefone)}</a>` : esc(g.telefone)}</dd></div><div><dt>Endereço</dt><dd>${esc(enderecoCompleto())}</dd></div></dl></section>
+    <section><h2>Horários dos cultos</h2><table class="mini"><tbody>${hor.map(([d, h, n]) => `<tr><td>${d}</td><td>${h}</td><td>${n}</td></tr>`).join('')}</tbody></table>
+      <h3>Domingo à noite</h3><table class="mini"><tbody><tr><td>1º domingo</td><td>Culto das Senhoras</td></tr><tr><td>2º domingo</td><td>Culto de Senhores</td></tr><tr><td>3º domingo</td><td>Culto de Celebração</td></tr><tr><td>Último domingo</td><td>Culto de Ceia</td></tr></tbody></table><p class="muted">Em mês com cinco domingos, a Celebração acontece no 3º e no 4º.</p></section>
   </div>
-  <div class="grid g2">
-    <div class="card">${cardH('clock', 'Horários de culto', '#8b5cf6', '#ec4899')}
-      ${fixos.map(([tp, dia, hora]) => { const tc = TIPOS_CULTO[tp]; return `<div class="hor"><span class="cc-ic" style="--c1:${tc.cor};--c2:${tc.cor2}">${ic(tc.ic)}</span><span class="info"><b>${esc(tc.nome)}</b><small>${dia}</small></span><span class="when">${hora}</span></div>`; }).join('')}
-    </div>
-    <div class="card">${cardH('map', 'Localização', '#06b6d4', '#10b981', `<a class="btn sm" href="${linkMaps()}" target="_blank" rel="noopener">${ic('pin')} Como chegar</a>`)}
-      <iframe class="map" src="${mapa}" loading="lazy" title="Mapa da igreja" referrerpolicy="no-referrer-when-downgrade"></iframe>
-      <p class="muted" style="margin-top:10px;font-size:12.5px">${esc(enderecoCompleto())}</p>
-    </div>
-  </div>`;
+  <section><h2>Como chegar</h2><iframe class="map" src="${mapa}" loading="lazy" title="Mapa da igreja" referrerpolicy="no-referrer-when-downgrade"></iframe><p><a href="${linkMaps()}" target="_blank" rel="noopener">Abrir no Google Maps</a></p></section>`;
 }
 
 /* =====================================================================
    CONFIGURAÇÕES (de cada usuário)
    ===================================================================== */
 function vConfig() {
-  const perm = 'Notification' in window ? Notification.permission : 'indisponivel';
-  const permTxt = { granted: pill('Permitido', '#10b981'), denied: pill('Bloqueado no navegador', '#f43f5e'), default: pill('Ainda não permitido', '#f59e0b'), indisponivel: pill('Não suportado', '#64748b') }[perm];
-  return `
-  <div class="grid g2">
-    <div class="card">${cardH('sun', 'Aparência', '#8b5cf6', '#06b6d4')}
-      <div class="field"><span class="fl">Tema</span><div class="seg-c"><button class="${prefs.tema === 'dark' ? 'on' : ''}" data-act="tema" data-v="dark">${ic('moon')} Escuro</button><button class="${prefs.tema === 'light' ? 'on' : ''}" data-act="tema" data-v="light">${ic('sun')} Claro</button></div></div>
-      <div class="field" style="margin-top:16px"><span class="fl">Menu lateral</span><div class="seg-c">${[['aberta', 'Expandido'], ['mini', 'Compacto'], ['oculta', 'Escondido']].map(([v, l]) => `<button class="${prefs.sidebar === v ? 'on' : ''}" data-act="sidebarModo" data-v="${v}">${l}</button>`).join('')}</div>
-      <span class="hint" style="margin-top:6px">Dica: use o botão ${ic('sidebar')} no topo para esconder/mostrar o menu a qualquer momento.</span></div>
-    </div>
-    <form class="card" data-form="notif">${cardH('bell', 'Notificações da programação', '#ec4899', '#f97316')}
-      <div style="display:flex;flex-direction:column;gap:14px">
-        <label class="switch"><input type="checkbox" name="notifNav" ${prefs.notifNav ? 'checked' : ''}> Avisos do navegador (pop-up do Windows/celular)</label>
-        <div class="hint">Status no navegador: ${permTxt}</div>
-        ${campo('Avisar antes do culto/evento', sel('antecedencia', [[15, '15 minutos antes'], [30, '30 minutos antes'], [60, '1 hora antes'], [120, '2 horas antes'], [1440, '1 dia antes']], prefs.antecedencia))}
-        <div class="note info">${ic('info')}<span>Os avisos aparecem enquanto o sistema estiver aberto em alguma aba. O sino ${ic('bell')} no topo mostra sempre os cultos de hoje e amanhã, eventos e aniversários.</span></div>
-        <div class="form-actions" style="margin-top:0"><button type="button" class="btn" data-act="testarNotif">${ic('zap')} Testar aviso</button><button type="submit" class="btn primary">${ic('check')} Salvar</button></div>
-      </div>
-    </form>
-    <form class="card" data-form="conta">${cardH('user', 'Minha conta', '#10b981', '#06b6d4')}
-      <div style="display:flex;gap:14px;align-items:center;margin-bottom:16px">${avatar(usuario.nome, 'lg')}<div><b>${esc(usuario.nome)}</b><br><small class="muted">${esc(usuario.email || '')} · ${pill(usuario.geral ? 'Administrador geral' : PAPEIS[usuario.papel].nome, PAPEIS[usuario.papel].cor)}</small></div></div>
-      ${campo('Nome de exibição', inp('nome', usuario.nome, 'text', 'required'))}
-      <div class="form-actions"><button class="btn primary" type="submit">${ic('check')} Salvar nome</button></div>
-    </form>
-    <form class="card" data-form="senha">${cardH('key', 'Alterar senha', '#f59e0b', '#f97316')}
-      <div style="display:flex;flex-direction:column;gap:14px">
-        ${campo('Senha atual', pwField('atual', 'current-password', 'required'))}
-        ${campo('Nova senha (mín. 6 caracteres)', pwField('nova', 'new-password', 'required'))}
-        ${campo('Confirmar nova senha', pwField('nova2', 'new-password', 'required'))}
-      </div>
-      <div class="form-actions"><button class="btn primary" type="submit">${ic('lock')} Alterar senha</button></div>
-    </form>
-  </div>
-  <div class="card">${cardH('zap', 'Atalhos', '#8b5cf6', '#ec4899')}
-    <div class="toolbar"><span><kbd>Ctrl</kbd> + <kbd>K</kbd> busca rápida</span><span><kbd>Esc</kbd> fecha janelas</span><span><kbd>[</kbd> recolhe/expande o menu</span></div>
-  </div>`;
+  const guia = ui.cfgAba || 'conta', perm = 'Notification' in window ? Notification.permission : 'x';
+  const corpo = {
+    conta: () => `<div class="duas iguais"><form data-form="conta"><h2>Seu nome</h2>${campo('Como aparece no sistema', inp('nome', usuario.nome, 'text', 'required'))}<p class="muted">${esc(usuario.email || '')}, ${usuario.geral ? 'administrador geral' : PAPEIS[usuario.papel].nome.toLowerCase()}</p><button class="btn primary" type="submit">Salvar nome</button></form>
+      <form data-form="senha"><h2>Trocar a senha</h2>${campo('Senha atual', pwField('atual', 'current-password', 'required'))}${campo('Nova senha, com 6 letras ou mais', pwField('nova', 'new-password', 'required'))}${campo('Repita a nova senha', pwField('nova2', 'new-password', 'required'))}<button class="btn primary" type="submit">Trocar senha</button></form></div>`,
+    avisos: () => `<form data-form="notif" class="estreito"><h2>Avisos de culto e evento</h2><label class="switch"><input type="checkbox" name="notifNav" ${prefs.notifNav ? 'checked' : ''}> Mostrar aviso na tela do computador</label>${perm === 'denied' ? '<p class="aviso">O navegador está bloqueando os avisos. Libere nas permissões do site.</p>' : ''}${campo('Quando avisar', sel('antecedencia', [[15, '15 minutos antes'], [30, '30 minutos antes'], [60, '1 hora antes'], [120, '2 horas antes'], [1440, '1 dia antes']], prefs.antecedencia))}<p class="muted">Os avisos aparecem enquanto o sistema está aberto.</p><div class="toolbar"><button type="submit" class="btn primary">Salvar avisos</button><button type="button" class="btn" data-act="testarNotif">Testar</button></div></form>`,
+    aparencia: () => `<section class="estreito"><h2>Tema</h2><div class="seg-c"><button class="${prefs.tema !== 'dark' ? 'on' : ''}" data-act="tema" data-v="light">Claro</button><button class="${prefs.tema === 'dark' ? 'on' : ''}" data-act="tema" data-v="dark">Escuro</button></div><h2>Menu lateral</h2><div class="seg-c">${[['aberta', 'Aberto'], ['mini', 'Só ícones'], ['oculta', 'Escondido']].map(([v, l]) => `<button class="${prefs.sidebar === v ? 'on' : ''}" data-act="sidebarModo" data-v="${v}">${l}</button>`).join('')}</div></section>`,
+  }[guia]();
+  return `${cab('Configurações')}<nav class="abas">${[['conta', 'Minha conta'], ['avisos', 'Avisos'], ['aparencia', 'Aparência']].map(([k, l]) => `<button class="${guia === k ? 'on' : ''}" data-act="cfgAba" data-v="${k}">${l}</button>`).join('')}</nav>${corpo}`;
 }
 
 /* =====================================================================
    ADMINISTRAÇÃO
    ===================================================================== */
 function vAdmin() {
-  const tab = ui.adminTab;
-  const tabs = [['usuarios', 'users', 'Usuários'], ['igreja', 'church', 'Dados da igreja'], ['financeiro', 'wallet', 'Financeiro'], ['dados', 'database', 'Backup e dados'], ['log', 'activity', 'Atividades']];
-  const ub = db.config.ultimoBackup;
-  const corpo = { usuarios: admUsuarios, igreja: admIgreja, financeiro: admFin, dados: admDados, log: admLog }[tab] || admUsuarios;
-  return `
-  <section class="banner-adm">
-    <span class="big-ic">${ic('shield')}</span>
-    <div><h2>Painel do administrador</h2><p>Gerencie contas de acesso, dados da igreja, backup e histórico.</p></div>
-    <div class="stats">
-      <div class="st"><b>${db.usuarios.filter(u => u.ativo !== false).length}</b><small>usuários ativos</small></div>
-      <div class="st"><b>${ub ? fmtData(ub.slice(0, 10)) : '—'}</b><small>último backup</small></div>
-      <div class="st"><b>${db.log.length}</b><small>registros de atividade</small></div>
-    </div>
-  </section>
-  <div class="tabs no-print">${tabs.map(([k, i, l]) => `<button class="tab ${tab === k ? 'on' : ''}" data-act="adminTab" data-tab="${k}">${ic(i)}${l}</button>`).join('')}</div>
-  ${corpo()}`;
+  const t = ui.adminTab, tabs = [['usuarios', 'Usuários'], ['igreja', 'Dados da igreja'], ['financeiro', 'Caixa e meta'], ['dados', 'Backup'], ['log', 'Atividades']];
+  return `${cab('Administração', t === 'usuarios' ? '<button class="btn primary" data-act="novoUsuario">Criar usuário</button>' : '')}<nav class="abas no-print">${tabs.map(([k, l]) => `<button class="${t === k ? 'on' : ''}" data-act="adminTab" data-tab="${k}">${l}</button>`).join('')}</nav>${({ usuarios: admUsuarios, igreja: admIgreja, financeiro: admFin, dados: admDados, log: admLog }[t] || admUsuarios)()}`;
 }
 function admUsuarios() {
-  return `
-  <div class="grid g21">
-    <div class="card">${cardH('users', 'Contas de acesso', '#8b5cf6', '#06b6d4', `<button class="btn primary sm" data-act="novoUsuario">${ic('plus')} Novo usuário</button>`)}
-      ${db.usuarios.some(u => u.papel === 'pendente') ? `<div class="note" style="margin-bottom:12px">${ic('alert')}<span><b>${db.usuarios.filter(u => u.papel === 'pendente').length} conta(s) aguardando aprovação.</b> Clique em editar e escolha um perfil de acesso para liberar.</span></div>` : ''}
-      <div class="table-wrap"><table><thead><tr><th>Usuário</th><th>Perfil</th><th>Situação</th><th>Último acesso</th><th></th></tr></thead><tbody>
-      ${[...db.usuarios].sort((a, b) => (a.papel === 'pendente' ? -1 : 0) - (b.papel === 'pendente' ? -1 : 0) || String(a.nome).localeCompare(String(b.nome))).map(u => { const p = PAPEIS[u.papel] || PAPEIS.pendente, mb = db.membros.find(x => x.id === u.membroId); return `<tr><td><div class="who-cell">${avatar(u.nome || u.email, '', mb && mb.foto)}<div><b>${esc(u.nome || '—')}${u.id === usuario.id ? ' <small style="display:inline">(você)</small>' : ''}</b><small>${esc(u.email || '')}${mb ? ' · perfil: ' + esc(mb.nome) : ''}</small></div></div></td>
-        <td>${u.geral ? pill('Administrador geral', '#8b5cf6') : pill(p.nome, p.cor)}</td><td>${u.ativo !== false ? pill('Ativo', '#10b981') : pill('Desativado', '#64748b')}</td>
-        <td><small>${u.ultimoAcesso ? fmtDataHora(u.ultimoAcesso) : 'nunca'}</small></td>
-        <td class="actions"><button class="btn ico" data-act="editarUsuario" data-id="${u.id}" data-tip="Editar / liberar acesso" aria-label="Editar">${ic('edit')}</button>${u.email ? `<button class="btn ico" data-act="resetSenha" data-id="${u.id}" data-tip="Enviar e-mail para redefinir senha" aria-label="Redefinir senha">${ic('key')}</button>` : ''}</td></tr>`; }).join('')}
-      </tbody></table></div>
-    </div>
-    <div class="card">${cardH('shield', 'Perfis de acesso', '#f97316', '#ec4899')}
-      <div class="list">${Object.entries(PAPEIS).filter(([k]) => k !== 'pendente').map(([k, p]) => `<div class="li"><span class="ic-b" style="--c1:${p.cor};--c2:${p.cor}">${ic(k === 'admin' ? 'shield' : k === 'pastor' ? 'church' : k === 'tesoureiro' ? 'wallet' : k === 'secretario' ? 'users' : 'eye')}</span><span class="info"><b>${p.nome}</b><small style="white-space:normal">${p.desc}</small></span></div>`).join('')}</div>
-      <div class="note info" style="margin-top:12px">${ic('info')}<span>Quem cria conta pela tela de login fica <b>aguardando aprovação</b> até um administrador escolher o perfil. Os dados ficam protegidos no Firebase por regras de segurança no servidor.</span></div>
-    </div>
-  </div>`;
+  const l = [...db.usuarios].sort((a, b) => (b.papel === 'pendente') - (a.papel === 'pendente') || String(a.nome).localeCompare(String(b.nome)));
+  return `<div class="table-wrap"><table><thead><tr><th>Nome</th><th>Acesso</th><th class="opc">Última vez</th><th><span class="sr">Ações</span></th></tr></thead><tbody>${l.map(u => `<tr><td><b>${esc(u.nome || '')}</b>${u.id === usuario.id ? ' (você)' : ''}<small>${esc(u.email || '')}</small></td><td>${u.geral ? 'Administrador geral' : (PAPEIS[u.papel] || PAPEIS.pendente).nome}${u.ativo === false ? '<small>Desativado</small>' : ''}</td><td class="opc muted">${u.ultimoAcesso ? fmtDataHora(u.ultimoAcesso) : 'Nunca entrou'}</td><td class="actions"><button class="btn sm ${u.papel === 'pendente' ? 'primary' : ''}" data-act="editarUsuario" data-id="${u.id}">${u.papel === 'pendente' ? 'Liberar acesso' : 'Editar'}</button>${u.email ? `<button class="btn sm" data-act="resetSenha" data-id="${u.id}">Nova senha</button>` : ''}</td></tr>`).join('')}</tbody></table></div>
+  <details><summary>O que cada tipo de acesso pode fazer</summary><dl class="ficha">${Object.entries(PAPEIS).filter(([k]) => k !== 'pendente').map(([, p]) => `<div><dt>${p.nome}</dt><dd>${p.desc}</dd></div>`).join('')}</dl></details>`;
 }
 function admIgreja() {
   const g = IG();
@@ -1430,25 +958,14 @@ function admFin() {
   return `<form class="card" data-form="fin">${cardH('wallet', 'Configurações financeiras', '#10b981', '#06b6d4')}
     <div class="form-grid">
       ${campo('Saldo inicial do caixa (R$)', inp('saldoInicial', db.config.saldoInicial || 0, 'number', 'step="0.01"') + '<span class="hint">Valor em caixa antes do primeiro lançamento no sistema.</span>')}
-      ${campo('Meta mensal de entradas (R$)', inp('meta', db.config.meta || 0, 'number', 'step="0.01" min="0"') + '<span class="hint">Mostra um anel de progresso no painel. Use 0 para esconder.</span>')}
+      ${campo('Meta mensal de entradas (R$)', inp('meta', db.config.meta || 0, 'number', 'step="0.01" min="0"') + '<span class="hint">Aparece no resumo do financeiro. Use 0 para não ter meta.</span>')}
     </div>
     <div class="form-actions"><button type="submit" class="btn primary">${ic('check')} Salvar</button></div>
   </form>`;
 }
 function admDados() {
-  return `<div class="grid g2">
-    <div class="card">${cardH('download', 'Backup', '#8b5cf6', '#06b6d4')}
-      <p class="muted">Os dados ficam salvos na nuvem (Firebase) e sincronizam entre computadores e celulares. Mesmo assim, baixe um backup de vez em quando e guarde em pendrive ou e-mail. As contas de usuário não vão no arquivo.</p>
-      <div class="form-actions"><label class="btn">${ic('upload')} Restaurar backup<input type="file" accept="application/json,.json" id="importFile" hidden></label><button class="btn primary" data-act="exportar">${ic('download')} Baixar backup (.json)</button></div>
-    </div>
-    <div class="card">${cardH('zap', 'Modo de teste', '#f59e0b', '#ec4899')}
-      <p class="muted">Gera membros, dízimos, ofertas, despesas, eventos e registros de culto fictícios dos últimos 3 meses. <b>Substitui</b> os dados atuais (usuários são mantidos).</p>
-      <div class="form-actions"><button class="btn danger" data-act="apagarTudo">${ic('trash')} Apagar todos os dados</button><button class="btn warm" data-act="carregarDemo">${ic('sparkles')} Carregar dados de exemplo</button></div>
-    </div>
-  </div>
-  <div class="card">${cardH('info', 'Resumo do banco de dados', '#06b6d4', '#10b981')}
-    <div class="toolbar">${[['users', 'Membros', db.membros.length], ['wallet', 'Entradas', db.entradas.length], ['receipt', 'Despesas', db.despesas.length], ['sparkles', 'Eventos', db.eventos.length], ['calendar', 'Cultos registrados', Object.keys(db.cultos).length], ['shield', 'Usuários', db.usuarios.length]].map(([i, l, n]) => `<span class="pill" style="--p:${corDe(l)};padding:6px 12px">${ic(i)} ${l}: <b>${n}</b></span>`).join('')}</div>
-  </div>`;
+  return `<section class="estreito"><h2>Cópia de segurança</h2><p>Os dados ficam na nuvem e, no programa do Windows, também na pasta ${Pasta.NOME_RAIZ}, em Backup. Se quiser guardar uma cópia em outro lugar, baixe aqui.</p><div class="toolbar"><button class="btn primary" data-act="exportar">Baixar backup</button><label class="btn">Restaurar um backup<input type="file" accept="application/json,.json" id="importFile" hidden></label></div></section>
+  <details><summary>Dados de exemplo e limpeza</summary><p>Os dados de exemplo servem só para conhecer o sistema e <b>substituem</b> membros, lançamentos, cultos e eventos.</p><div class="toolbar"><button class="btn" data-act="carregarDemo">Carregar dados de exemplo</button><button class="btn perigo" data-act="apagarTudo">Apagar todos os dados</button></div></details>`;
 }
 function admLog() {
   return `<div class="card">${cardH('activity', 'Histórico de atividades', '#06b6d4', '#8b5cf6', `<input type="search" placeholder="Filtrar…" value="${esc(ui.f.log)}" data-filter="log" style="width:220px" aria-label="Filtrar atividades">`)}<div id="part">${admLogTabela()}</div></div>`;
@@ -1513,7 +1030,7 @@ function coletarNotificacoes() {
   });
   db.eventos.forEach(e => { const d = diasAte(e.data); if (d >= 0 && d <= 7) out.push({ id: `e:${e.id}:${e.data}`, ic: 'sparkles', c1: '#ec4899', c2: '#f97316', t: e.titulo, s: `${d === 0 ? 'Hoje' : d === 1 ? 'Amanhã' : `Em ${d} dias`}${e.inicio ? ' às ' + e.inicio : ''}${e.local ? ' · ' + e.local : ''}`, quando: +horaEm(e.data, e.inicio), act: 'editarEvento', ref: e.id }); });
   const md = hIso.slice(5);
-  db.membros.filter(mb => mb.ativo !== false && mb.nascimento && mb.nascimento.slice(5) === md).forEach(mb => out.push({ id: `a:${mb.id}:${hIso}`, ic: 'cake', c1: '#f59e0b', c2: '#ec4899', t: `Aniversário de ${mb.nome} 🎂`, s: 'Hoje · mande uma mensagem de parabéns', quando: +h, act: 'zap', ref: mb.id }));
+  db.membros.filter(mb => mb.ativo !== false && mb.nascimento && mb.nascimento.slice(5) === md).forEach(mb => out.push({ id: `a:${mb.id}:${hIso}`, ic: 'cake', c1: '#f59e0b', c2: '#ec4899', t: `Aniversário de ${mb.nome}`, s: 'Hoje · mande uma mensagem de parabéns', quando: +h, act: 'zap', ref: mb.id }));
   if (papel() === 'admin') {
     const ub = db.config.ultimoBackup, dias = ub ? Math.floor((Date.now() - new Date(ub)) / 86400000) : null;
     if ((db.membros.length || db.entradas.length) && (dias === null || dias >= 7)) out.push({ id: 'b:' + hIso, ic: 'database', c1: '#8b5cf6', c2: '#06b6d4', t: 'Faça um backup dos dados', s: ub ? `Último backup há ${dias} dias` : 'Nenhum backup feito ainda', quando: +h + 1, act: 'irAdminDados' });
@@ -1546,7 +1063,7 @@ function verificarAlertas() {
       const quando = diff < 3600000 ? `em ${Math.max(1, Math.round(diff / 60000))} min` : `às ${pad(x.ini.getHours())}:${pad(x.ini.getMinutes())}`;
       toast(`${x.t} começa ${quando}`, 'info');
       if (prefs.notifNav && 'Notification' in window && Notification.permission === 'granted') {
-        try { new Notification(`⛪ ${x.t}`, { body: `Começa ${quando}${x.local ? ' · ' + x.local : ''}`, icon: 'img/emblema.png', tag: x.k }); } catch (e) { /* alguns navegadores exigem service worker */ }
+        try { new Notification(x.t, { body: `Começa ${quando}${x.local ? ' · ' + x.local : ''}`, icon: 'img/emblema.png', tag: x.k }); } catch (e) { /* alguns navegadores exigem service worker */ }
       }
     }
   });
@@ -1563,7 +1080,7 @@ let palItens = [], palIdx = 0;
 function abrirPaleta() { const d = $('#paleta'); if (d.open || !usuario) return; d.showModal(); $('#palInput').value = ''; filtrarPaleta(); $('#palInput').focus(); }
 function fontePaleta() {
   const it = [];
-  NAV.forEach(g => g.itens.forEach(([r, i, l]) => { if (pode(r)) it.push({ ic: i, t: l, s: 'Ir para a página', run: () => { location.hash = '#' + r; } }); }));
+  Object.entries(ROTAS).forEach(([r, x]) => { if (r !== 'membro' && pode(r)) it.push({ ic: (NAV.find(n => n[3].includes(r)) || [0, 'sliders'])[1], t: x.t, s: 'Ir para a página', run: () => { location.hash = '#' + r; } }); });
   if (edita('financeiro')) { it.push({ ic: 'heart', t: 'Lançar dízimo', s: 'Ação rápida', run: () => abrirEntrada(null, { tipo: 'Dízimo' }) }); it.push({ ic: 'gift', t: 'Lançar oferta', s: 'Ação rápida', run: () => abrirEntrada(null, { tipo: 'Oferta' }) }); }
   if (edita('despesas')) it.push({ ic: 'receipt', t: 'Nova despesa', s: 'Ação rápida', run: () => abrirDespesa(null) });
   if (edita('membros')) it.push({ ic: 'user', t: 'Novo membro', s: 'Ação rápida', run: () => abrirMembro(null) });
@@ -1571,7 +1088,7 @@ function fontePaleta() {
   it.push({ ic: prefs.tema === 'dark' ? 'sun' : 'moon', t: 'Alternar tema claro/escuro', s: 'Aparência', run: () => ACT.tema({}) });
   it.push({ ic: 'sidebar', t: 'Esconder / mostrar menu lateral', s: 'Aparência', run: () => ACT.menu() });
   proximosCultos(6).forEach(c => it.push({ ic: c.ic, cor: c.cor, t: c.nome, s: `Culto · ${DIAS_C[parse(c.data).getDay()]} ${fmtDM(c.data)} às ${c.inicio}`, run: () => abrirCulto(c.key) }));
-  if (pode('membros')) db.membros.forEach(mb => it.push({ av: mb.nome, t: mb.nome, s: `Membro · ${mb.cargo}${mb.departamento ? ' · ' + mb.departamento : ''}`, run: () => abrirMembro(mb.id), busca: true }));
+  if (pode('membros')) db.membros.forEach(mb => it.push({ av: mb.nome, t: mb.nome, s: `Membro · ${mb.cargo}${mb.departamento ? ' · ' + mb.departamento : ''}`, run: () => { location.hash = '#membro/' + mb.id; }, busca: true }));
   if (pode('eventos')) db.eventos.forEach(e => it.push({ ic: 'sparkles', t: e.titulo, s: `Evento · ${fmtData(e.data)}`, run: () => abrirEvento(e.id), busca: true }));
   it.push({ ic: 'logout', t: 'Sair do sistema', s: 'Conta', run: () => ACT.sair() });
   return it;
@@ -1605,7 +1122,7 @@ function gerarDemo() {
   const pick = arr => arr[ri(0, arr.length - 1)];
   const t = hoje(), agora = new Date();
   const novo = vazio();
-  novo.usuarios = db.usuarios; novo.log = db.log; novo.config = db.config;
+  novo.usuarios = db.usuarios; novo.historia = db.historia; novo.log = db.log; novo.config = db.config;
   const base = [
     ['Antônio Carlos Ferreira', 'Pastor', 'Senhores'], ['Maria do Socorro Ferreira', 'Pastora', 'Senhoras'],
     ['José Raimundo Lima', 'Presbítero', 'Senhores'], ['Raimunda Nonata Lima', 'Membro', 'Senhoras'],
@@ -1664,9 +1181,157 @@ function baixar(nome, conteudo, tipo) {
   a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
-function aplicarTema() { document.documentElement.dataset.theme = prefs.tema === 'light' ? 'light' : 'dark'; const b = $('#themeBtn'); if (b) b.innerHTML = ic(prefs.tema === 'light' ? 'moon' : 'sun'); $('meta[name=theme-color]').content = prefs.tema === 'light' ? '#eef2fb' : '#060914'; }
+function aplicarTema() { document.documentElement.dataset.theme = prefs.tema === 'dark' ? 'dark' : 'light'; const b = $('#themeBtn'); if (b) b.innerHTML = ic(prefs.tema === 'light' ? 'moon' : 'sun'); $('meta[name=theme-color]').content = prefs.tema === 'light' ? '#eef2fb' : '#060914'; }
 function aplicarSidebar() { document.body.classList.toggle('sb-mini', prefs.sidebar === 'mini'); document.body.classList.toggle('sb-hidden', prefs.sidebar === 'oculta'); }
 function fecharNotif() { $('#notifPanel').hidden = true; }
+
+function dadosPasta() {
+  const precisa = ['membros', 'eventos', 'cultos', 'config', ...(pode('financeiro') ? ['entradas', 'despesas'] : [])];
+  if (!usuario || !precisa.every(c => carregado.has(c))) return null;
+  const copia = { ...db }; delete copia.usuarios; delete copia.log;
+  return { membros: db.membros, entradas: db.entradas, despesas: db.despesas, eventos: db.eventos, cultos: db.cultos, historia: db.historia, igreja: IG(), nomeCulto, pode: { membros: pode('membros'), financeiro: pode('financeiro') }, backup: papel() === 'admin' ? JSON.stringify(copia) : '' };
+}
+function reduzirImagem(file, max = 1100) {
+  return new Promise((ok, falha) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', 0.75));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); falha(new Error('imagem')); };
+    img.src = url;
+  });
+}
+
+/* =====================================================================
+   PEÇAS COMUNS DAS TELAS
+   ===================================================================== */
+function abas(grupo) {
+  const itens = ABAS[grupo].filter(([r]) => pode(r));
+  return itens.length > 1 ? `<nav class="abas no-print" aria-label="${grupo}">${itens.map(([r, l]) => `<a href="#${r}" ${rotaAtual === r ? 'class="on" aria-current="page"' : ''}>${l}</a>`).join('')}</nav>` : '';
+}
+function cab(titulo, acoes = '', grupo = '') {
+  return `<header class="cab"><h1>${titulo}</h1><div class="cab-a no-print">${acoes}</div></header>${grupo ? abas(grupo) : ''}`;
+}
+function numeros(itens) {
+  return `<dl class="nums">${itens.map(([l, v, s, cls]) => `<div><dt>${l}</dt><dd class="${cls || ''}">${v}</dd>${s ? `<small>${s}</small>` : ''}</div>`).join('')}</dl>`;
+}
+function barrasH(pares) {
+  const total = pares.reduce((s, p) => s + p[1], 0), max = Math.max(...pares.map(p => p[1]), 1);
+  if (!total) return '<p class="muted">Nada lançado neste mês.</p>';
+  return `<table class="bh"><tbody>${pares.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="bh-b"><i style="width:${(v / max * 100).toFixed(1)}%"></i></td><td class="num">${brl(v)}</td><td class="num muted">${(v / total * 100).toFixed(0)}%</td></tr>`).join('')}</tbody></table>`;
+}
+function barrasAno(meses) {
+  const W = 760, H = 230, pl = 64, pb = 26, pt = 10, max = niceMax(Math.max(...meses.flatMap(m => [m.e, m.s]), 1)), y = v => pt + (H - pt - pb) * (1 - v / max), g = (W - pl) / meses.length, w = Math.min(16, g / 3);
+  const grade = [0, .25, .5, .75, 1].map(k => `<line x1="${pl}" x2="${W}" y1="${y(max * k)}" y2="${y(max * k)}" class="gl"/><text x="${pl - 8}" y="${y(max * k) + 4}" text-anchor="end" class="gt">${brlCurto(max * k)}</text>`).join('');
+  const b = meses.map((m, i) => { const x = pl + g * i + g / 2; return `<g data-tip="${m.l}: entrou ${brl(m.e)}, saiu ${brl(m.s)}"><rect x="${pl + g * i}" y="${pt}" width="${g}" height="${H - pt - pb}" class="hit"/><rect x="${x - w - 1}" y="${y(m.e)}" width="${w}" height="${y(0) - y(m.e)}" class="b-e"/><rect x="${x + 1}" y="${y(m.s)}" width="${w}" height="${y(0) - y(m.s)}" class="b-s"/><text x="${x}" y="${H - 7}" text-anchor="middle" class="gt">${m.l}</text></g>`; }).join('');
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Entradas e saídas por mês">${grade}${b}</svg>`;
+}
+function itensDoDia(d) {
+  const ds = iso(d);
+  return [
+    ...cultosDoDia(d).map(c => ({ hora: c.inicio, fim: c.fim, nome: c.nome, local: '', cor: c.cor, alvo: `data-act="abrirCulto" data-key="${c.key}"`, ini: inicioDoCulto(c), ate: fimDoCulto(c) })),
+    ...db.eventos.filter(e => e.data === ds).map(e => ({ hora: e.inicio || '', fim: e.fim || '', nome: e.titulo, local: e.local || '', cor: '#1b4f8a', alvo: `data-act="editarEvento" data-id="${e.id}"`, ini: horaEm(ds, e.inicio), ate: horaEm(ds, e.fim || '23:59') })),
+  ].sort((a, b) => a.hora.localeCompare(b.hora));
+}
+
+/* =====================================================================
+   INÍCIO: só o que importa hoje
+   ===================================================================== */
+function pendencias() {
+  const out = [], agora = new Date();
+  if (papel() === 'admin') {
+    const n = db.usuarios.filter(u => u.papel === 'pendente').length;
+    if (n) out.push([n === 1 ? 'Uma pessoa pediu acesso ao sistema' : `${n} pessoas pediram acesso ao sistema`, 'Liberar', 'data-act="irAdminUsuarios"']);
+    if (!IG().pastor && carregado.has('config')) out.push(['Falta o nome do pastor nos dados da igreja', 'Preencher', 'data-act="irAdminIgreja"']);
+  }
+  if (Pasta.estado.fase === 'escolher') out.push(['Escolha onde guardar a pasta AD Oriximiná neste computador', 'Escolher', 'data-act="irPara" data-v="arquivos"']);
+  if (Pasta.estado.fase === 'reconectar') out.push(['A pasta AD Oriximiná precisa ser liberada de novo', 'Liberar', 'data-act="pastaReconectar"']);
+  if (edita('cultos')) {
+    for (let i = 0; i < 7; i++) { const d = hoje(); d.setDate(d.getDate() - i); cultosDoDia(d).filter(c => fimDoCulto(c) < agora && !db.cultos[c.key]).reverse().forEach(c => out.push([`${c.nome}, ${DIAS[d.getDay()].toLowerCase()} ${fmtDM(c.data)}, sem registro`, 'Registrar', `data-act="abrirCulto" data-key="${c.key}"`])); }
+  }
+  return out;
+}
+function vEntradas() {
+  return `
+  ${cab('Financeiro', edita('financeiro') ? `<button class="btn primary" data-act="novaEntrada">Lançar entrada</button>` : '', 'financeiro')}
+  <div class="toolbar no-print">${navMes()}<span class="sp"></span>
+    <input type="search" placeholder="Buscar por nome" value="${esc(ui.f.busca)}" data-filter="busca" aria-label="Buscar por nome">
+    ${sel('ftipo', [['', 'Todos os tipos'], ...TIPOS_ENTRADA], ui.f.tipo, 'data-filter="tipo" aria-label="Filtrar por tipo"')}
+    <button class="btn" data-act="exportarCSV">Baixar planilha</button>
+  </div>
+  <div id="part">${tabEntradas()}</div>`;
+}
+function mostrarPainel(k) {
+  $$('[data-painel]', mForm).forEach(p => { p.hidden = p.dataset.painel !== k; });
+  $$('[data-aba]', mForm).forEach(b => b.classList.toggle('on', b.dataset.aba === k));
+}
+function vHistoria() {
+  const adm = papel() === 'admin', l = [...db.historia].sort((a, b) => a.data.localeCompare(b.data));
+  return `
+  ${cab('Igreja', adm ? `<button class="btn primary" data-act="novaHistoria">Registrar acontecimento</button>` : '', 'igreja')}
+  ${l.length ? `<ol class="historia">${l.map(h => `<li><time datetime="${h.data}"><b>${h.data.slice(0, 4)}</b>${fmtDM(h.data)}</time><div><h2>${esc(h.titulo)}</h2>${h.foto && /^data:image\//.test(h.foto) ? `<img src="${esc(h.foto)}" alt="">` : ''}<p class="texto">${esc(h.texto)}</p>${adm ? `<button class="lnk no-print" data-act="editarHistoria" data-id="${h.id}">Editar</button>` : ''}</div></li>`).join('')}</ol>`
+    : vazioHtml('book', adm ? 'Conte a história da igreja desde a fundação: construção do templo, pastores, batismos, reformas. Cada acontecimento ganha uma pasta própria no computador.' : 'A história da igreja ainda não foi escrita.')}`;
+}
+function abrirHistoria(id) {
+  if (papel() !== 'admin') return;
+  const h = id ? db.historia.find(x => x.id === id) : { data: iso(hoje()) };
+  if (!h) return;
+  abrirModal({
+    titulo: id ? 'Editar acontecimento' : 'Registrar acontecimento',
+    corpo: `<div class="form-grid">${campo('O que aconteceu', inp('titulo', h.titulo || '', 'text', 'required placeholder="Fundação da igreja em Curuá"'), 'full')}${campo('Data', inp('data', h.data, 'date', 'required'))}${campo('Foto', '<input type="file" accept="image/*" id="hFoto">')}${campo('Conte como foi', txt('texto', h.texto || '', 'rows="7"'), 'full')}<div id="hPrev" class="full">${h.foto ? `<img class="h-prev" src="${esc(h.foto)}" alt="">` : ''}</div><input type="hidden" name="foto" value="${esc(h.foto || '')}"></div>`,
+    rodape: `${id ? '<button type="button" class="btn" data-mact="excluir">Excluir</button>' : ''}<span class="sp"></span><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn primary">Salvar</button>`,
+    acoes: { excluir: () => { if (confirm(`Excluir "${h.titulo}" da história? A pasta no computador continua lá.`)) { db.historia = db.historia.filter(x => x.id !== id); registrar('Excluiu da história', h.titulo); salvar(); fecharModal(); render(); toast('Acontecimento excluído.', 'ok'); } } },
+    aoAbrir: f => $('#hFoto').addEventListener('change', async ev => { const a = ev.target.files[0]; if (!a) return; try { f.foto.value = await reduzirImagem(a); $('#hPrev').innerHTML = `<img class="h-prev" src="${f.foto.value}" alt="">`; } catch (e) { toast('Esta imagem não abriu. Use uma foto JPG ou PNG.', 'err'); } }),
+    aoSalvar: f => {
+      const reg = { id: id || uid(), data: f.data, titulo: f.titulo.trim(), texto: f.texto.trim(), foto: f.foto || '' };
+      if (!reg.titulo) { toast('Escreva o que aconteceu.', 'warn'); return false; }
+      if (id) db.historia[db.historia.findIndex(x => x.id === id)] = reg; else db.historia.push(reg);
+      registrar(id ? 'Editou a história' : 'Registrou na história', reg.titulo); salvar(); toast('Acontecimento salvo.', 'ok'); render();
+    },
+  });
+}
+
+/* =====================================================================
+   ARQUIVOS: a pasta AD Oriximiná neste aparelho
+   ===================================================================== */
+function vArquivos() {
+  const s = Pasta.estado, acao = { escolher: ['pastaEscolher', 'Escolher onde guardar'], reconectar: ['pastaReconectar', 'Liberar a pasta'] }[s.fase];
+  const desc = [['Membros', pode('membros') ? 'Uma pasta para cada membro, com ficha, foto e documentos' : 'Fica vazia no seu perfil de acesso'], ['História da igreja', 'Relatos e fotos de cada acontecimento'], ['Financeiro', pode('financeiro') ? 'Entradas, despesas e resumo, separados por mês' : 'Fica vazia no seu perfil de acesso'], ['Cultos', 'Presença e pregadores, separados por mês'], ['Eventos', 'Lista dos eventos'], ['Backup', papel() === 'admin' ? 'Cópia de segurança de tudo, uma por dia da semana' : 'Só no computador do administrador']];
+  const situacao = {
+    pronto: `<p>Tudo que é cadastrado no sistema fica guardado também neste ${s.tipo === 'celular' ? 'celular' : 'computador'}, em:</p><p class="local">${esc(s.local)}</p><p class="muted">${s.gravando ? 'Atualizando agora…' : s.ultima ? `Atualizada ${new Date(s.ultima).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}.` : 'A primeira atualização começa em instantes.'} Ela se atualiza sozinha enquanto o sistema está aberto.</p>`,
+    escolher: `<p>Escolha um lugar, como Documentos. O sistema cria ali a pasta ${Pasta.NOME_RAIZ} e passa a guardar tudo dentro dela.</p>`,
+    reconectar: '<p>O navegador pede sua permissão de novo cada vez que é aberto. No programa do Windows isso não acontece.</p>',
+    indisponivel: '<p>Este navegador não consegue criar pastas. Use o programa do Windows, o aplicativo do Android, ou abra o site no Chrome ou Edge do computador.</p><p><a href="https://github.com/silvaelielsilva227-droid/igreja-ad-oriximina/releases/latest" target="_blank" rel="noopener">Baixar o programa</a></p>',
+  }[s.fase];
+  return `
+  ${cab('Arquivos', s.fase === 'pronto' ? `${s.tipo === 'app' ? '<button class="btn" data-act="pastaEscolher">Mudar de lugar</button>' : ''}<button class="btn" data-act="pastaAtualizar">Atualizar agora</button>${s.tipo === 'app' ? '<button class="btn primary" data-act="abrirPasta" data-p="[]">Abrir a pasta</button>' : ''}` : acao ? `<button class="btn primary" data-act="${acao[0]}">${acao[1]}</button>` : '')}
+  <section>${situacao}</section>
+  ${s.falhas.length ? `<div class="aviso"><b>${s.falhas.length === 1 ? 'Um arquivo não foi atualizado' : `${s.falhas.length} arquivos não foram atualizados`}</b><p>Feche os arquivos que estiverem abertos no Word ou Excel e clique em Atualizar agora.</p><small>${esc(s.falhas.slice(0, 3).map(f => f[0]).join(', '))}</small></div>` : ''}
+  <section><h2>O que fica em cada pasta</h2><ul class="arvore">${desc.map(([n, d]) => `<li>${ic('folder')}<span><b>${n}</b><small>${d}</small></span>${s.fase === 'pronto' && s.tipo === 'app' ? `<button class="btn sm" data-act="abrirPasta" data-p="${esc(JSON.stringify([n]))}">Abrir</button>` : ''}</li>`).join('')}</ul></section>
+  <p class="muted">Há dados pessoais nesta pasta. Proteja o computador com senha e não a copie para quem não precisa.</p>`;
+}
+async function preencherArquivos(id) {
+  const alvo = $('#arqs'); if (!alvo) return;
+  const s = Pasta.estado;
+  if (s.fase !== 'pronto') { alvo.innerHTML = vazioHtml('folder', s.fase === 'indisponivel' ? 'Este navegador não consegue criar pastas. Use o programa do Windows.' : 'A pasta da igreja ainda não foi ligada neste computador.', '<a class="btn" href="#arquivos">Ver Arquivos</a>'); return; }
+  try {
+    const p = await Pasta.pastaDoMembro(id);
+    if (!p) { alvo.innerHTML = '<p class="muted">Criando a pasta deste membro…</p>'; return; }
+    const linha = (pp, f) => `<li>${ic('file')}<span><b>${esc(f.nome)}</b><small>${f.tamanho > 1048576 ? (f.tamanho / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(f.tamanho / 1024)) + ' KB'}</small></span>${s.tipo !== 'celular' ? `<button class="btn sm" data-act="abrirPasta" data-p="${esc(JSON.stringify([...pp, f.nome]))}">Abrir</button>` : ''}</li>`;
+    const doSistema = (await Pasta.listar(p)).filter(f => !f.pasta), docs = (await Pasta.listar([...p, 'Documentos'])).filter(f => !f.pasta);
+    if (!alvo.isConnected) return;
+    alvo.innerHTML = `<div class="toolbar"><p class="local">${esc([Pasta.NOME_RAIZ, ...p].join(' › '))}</p><span class="sp"></span>${s.tipo === 'app' ? `<button class="btn" data-act="abrirPasta" data-p="${esc(JSON.stringify(p))}">Abrir a pasta</button>` : ''}<label class="btn primary">Guardar documento<input type="file" id="docFile" multiple hidden></label></div>
+      <h3>Documentos guardados</h3>${docs.length ? `<ul class="arvore">${docs.map(f => linha([...p, 'Documentos'], f)).join('')}</ul>` : '<p class="muted">Guarde aqui RG, certidões, certificado de batismo, cartas de recomendação. Eles ficam só neste aparelho, não vão para a nuvem.</p>'}
+      <h3>Criados pelo sistema</h3><ul class="arvore">${doSistema.map(f => linha(p, f)).join('')}</ul>`;
+    $('#docFile').addEventListener('change', async ev => {
+      try { for (const f of ev.target.files) await Pasta.guardar([...p, 'Documentos'], f); toast('Documento guardado na pasta do membro.', 'ok'); } catch (e) { toast(`Não guardou: ${e.message.replace(/^Error invoking.*?Error: /, '')}`, 'err'); }
+      preencherArquivos(id);
+    });
+  } catch (e) { alvo.innerHTML = `<p class="muted">A pasta não abriu: ${esc(e.message)}</p>`; }
+}
 
 const ACT = {
   mesAnt: () => { ui.m--; if (ui.m < 0) { ui.m = 11; ui.y--; } render(); },
@@ -1688,9 +1353,9 @@ const ACT = {
   editarMembro: d => abrirMembro(d.id),
   excluirMembro: d => {
     const mb = db.membros.find(x => x.id === d.id); if (!mb || !edita('membros')) return;
-    if (confirm(`Excluir ${mb.nome}? Os lançamentos continuam no histórico com o nome registrado.\n\nDica: para quem saiu da igreja, prefira marcar como inativo.`)) {
+    if (confirm(`Excluir ${mb.nome}? \n\nOs lançamentos dele continuam no financeiro e a pasta no computador não é apagada.\n\nSe a pessoa saiu da igreja, prefira editar e desmarcar Membro ativo.`)) {
       db.membros = db.membros.filter(x => x.id !== d.id); db.entradas.forEach(e => { if (e.membroId === d.id) e.membroId = ''; });
-      registrar('Excluiu membro', mb.nome); salvar(); render(); toast('Membro excluído.', 'ok');
+      registrar('Excluiu membro', mb.nome); salvar(); location.hash = '#membros'; render(); toast('Membro excluído.', 'ok');
     }
   },
   novoEvento: () => abrirEvento(null),
@@ -1698,7 +1363,16 @@ const ACT = {
   adminTab: d => { ui.adminTab = d.tab; render(); },
   irAdminLog: () => { ui.adminTab = 'log'; location.hash = '#admin'; render(); },
   irAdminDados: () => { ui.adminTab = 'dados'; location.hash = '#admin'; render(); },
-  irAdminIgreja: () => { ui.adminTab = 'igreja'; },
+  irAdminIgreja: () => { ui.adminTab = 'igreja'; location.hash = '#admin'; render(); },
+  irAdminUsuarios: () => { ui.adminTab = 'usuarios'; location.hash = '#admin'; render(); },
+  irPara: d => { location.hash = '#' + d.v; },
+  cfgAba: d => { ui.cfgAba = d.v; render(); },
+  novaHistoria: () => abrirHistoria(null),
+  editarHistoria: d => abrirHistoria(d.id),
+  pastaEscolher: async () => { try { if (await Pasta.escolher()) { await Pasta.atualizar(dadosPasta(), true); toast('Pasta AD Oriximiná pronta.', 'ok'); render(); } } catch (e) { toast('O sistema não conseguiu usar esse lugar. Escolha outro, como Documentos.', 'err'); } },
+  pastaReconectar: async () => { try { if (await Pasta.reconectar()) { await Pasta.atualizar(dadosPasta()); render(); } } catch (e) { toast('A pasta não foi encontrada. Escolha de novo onde guardar.', 'err'); await Pasta.escolher().catch(() => {}); render(); } },
+  pastaAtualizar: async () => { await Pasta.atualizar(dadosPasta(), true); toast(Pasta.estado.falhas.length ? 'Alguns arquivos não foram atualizados.' : 'Pasta atualizada.', Pasta.estado.falhas.length ? 'warn' : 'ok'); render(); },
+  abrirPasta: async d => { try { await Pasta.abrir(JSON.parse(d.p)); } catch (e) { toast('Isso ainda não existe na pasta. Clique em Atualizar agora.', 'warn'); } },
   novoUsuario: () => abrirUsuario(null),
   editarUsuario: d => abrirUsuario(d.id),
   resetSenha: async d => {
@@ -1707,7 +1381,6 @@ const ACT = {
     try { await sendPasswordResetEmail(auth, u.email); registrar('Enviou redefinição de senha', u.email); salvar(); toast('E-mail de redefinição enviado.', 'ok'); }
     catch (e) { toast(msgAuth(e), 'err'); }
   },
-  membrosModo: d => { prefs.membros = d.v; salvarPrefs(); render(); },
   imprimirFicha: d => fichaMembro(d.id),
   restaurarIgreja: () => { if (confirm('Restaurar os dados padrão da igreja?')) { db.config.igreja = { ...IGREJA_PADRAO }; registrar('Restaurou dados da igreja'); salvar(); render(); toast('Dados restaurados.', 'ok'); } },
   carregarDemo: () => {
@@ -1718,7 +1391,7 @@ const ACT = {
   apagarTudo: () => {
     if (papel() !== 'admin') return;
     if (confirm('Apagar membros, lançamentos, despesas, eventos e registros de culto deste navegador? Os usuários e configurações são mantidos.\n\nEsta ação não pode ser desfeita. Baixe um backup antes.')) {
-      db = { ...vazio(), usuarios: db.usuarios, log: db.log, config: db.config }; registrar('Apagou todos os dados'); salvar(); render(); toast('Dados apagados.', 'ok');
+      db = { ...vazio(), usuarios: db.usuarios, log: db.log, historia: db.historia, config: db.config }; registrar('Apagou todos os dados'); salvar(); render(); toast('Dados apagados.', 'ok');
     }
   },
   exportar: () => {
@@ -1752,8 +1425,8 @@ const ACT = {
     else if (x.act === 'zap') { const mb = db.membros.find(z => z.id === x.ref), l = mb && linkZap(mb.telefone); if (l) window.open(l, '_blank', 'noopener'); else if (mb) abrirMembro(mb.id); }
   },
   testarNotif: () => {
-    toast('Assim aparecem os avisos de culto dentro do sistema. 🔔', 'info');
-    if (prefs.notifNav && 'Notification' in window && Notification.permission === 'granted') { try { new Notification('⛪ Teste de aviso', { body: `${IG().nome} – ${IG().extensao}`, icon: 'img/emblema.png' }); } catch (e) { /* ignorado */ } }
+    toast('Assim aparecem os avisos de culto dentro do sistema.', 'info');
+    if (prefs.notifNav && 'Notification' in window && Notification.permission === 'granted') { try { new Notification('Teste de aviso', { body: `${IG().nome} – ${IG().extensao}`, icon: 'img/emblema.png' }); } catch (e) { /* ignorado */ } }
     else if ('Notification' in window && Notification.permission !== 'denied') toast('Ative "Avisos do navegador" e salve para receber pop-ups.', 'warn');
   },
   verSenha: (d, el) => { const i = el.parentElement.querySelector('input'); i.type = i.type === 'password' ? 'text' : 'password'; },
@@ -1832,68 +1505,64 @@ const FORMS = {
    ESTRUTURA, ROTAS E INICIALIZAÇÃO
    ===================================================================== */
 const NAV = [
-  { g: 'Principal', itens: [['painel', 'home', 'Painel'], ['cultos', 'calendar', 'Agenda de Cultos']] },
-  { g: 'Financeiro', itens: [['financeiro', 'wallet', 'Dízimos e Ofertas'], ['despesas', 'receipt', 'Despesas'], ['relatorios', 'chart', 'Relatórios']] },
-  { g: 'Pessoas', itens: [['membros', 'users', 'Membros'], ['eventos', 'sparkles', 'Eventos']] },
-  { g: 'Sistema', itens: [['igreja', 'church', 'A Igreja'], ['config', 'sliders', 'Configurações'], ['admin', 'shield', 'Administração']] },
+  ['painel', 'home', 'Início', ['painel']],
+  ['cultos', 'calendar', 'Agenda', ['cultos', 'eventos']],
+  ['membros', 'users', 'Membros', ['membros', 'membro']],
+  ['financeiro', 'wallet', 'Financeiro', ['financeiro', 'entradas', 'despesas', 'relatorios']],
+  ['igreja', 'church', 'Igreja', ['igreja', 'historia']],
+  ['arquivos', 'folder', 'Arquivos', ['arquivos']],
+  ['admin', 'shield', 'Administração', ['admin']],
 ];
-const ROTAS = {
-  painel:     { t: 'Painel', s: 'Visão geral da igreja', v: vPainel },
-  cultos:     { t: 'Agenda de Cultos', s: 'Programação e registro dos cultos', v: vCultos },
-  financeiro: { t: 'Dízimos e Ofertas', s: 'Entradas do mês', v: vFinanceiro, part: tabEntradas },
-  despesas:   { t: 'Despesas', s: 'Saídas do mês', v: vDespesas, part: tabDespesas },
-  membros:    { t: 'Membros', s: 'Cadastro e acompanhamento', v: vMembros, part: tabMembros },
-  eventos:    { t: 'Eventos', s: 'Agenda de eventos especiais', v: vEventos },
-  relatorios: { t: 'Relatórios', s: 'Resumo financeiro e de cultos', v: vRelatorios },
-  igreja:     { t: 'A Igreja', s: 'Informações, horários e localização', v: vIgreja },
-  config:     { t: 'Configurações', s: 'Preferências da sua conta', v: vConfig },
-  admin:      { t: 'Administração', s: 'Usuários, dados e segurança', v: vAdmin, part: () => (ui.adminTab === 'log' ? admLogTabela() : '') },
-  membro:     { t: 'Perfil do membro', s: 'Informações, vida cristã e participação', v: () => vPerfil(rotaParam) },
+const ABAS = {
+  agenda: [['cultos', 'Cultos'], ['eventos', 'Eventos']],
+  financeiro: [['financeiro', 'Resumo'], ['entradas', 'Entradas'], ['despesas', 'Despesas'], ['relatorios', 'Relatório']],
+  igreja: [['igreja', 'Informações'], ['historia', 'História']],
 };
-let rotaParam = '';
+const ROTAS = {
+  painel:     { t: 'Início', v: vPainel },
+  cultos:     { t: 'Cultos', v: vCultos },
+  eventos:    { t: 'Eventos', v: vEventos },
+  membros:    { t: 'Membros', v: vMembros, part: tabMembros },
+  membro:     { t: 'Membro', v: () => vPerfil(rotaParam) },
+  financeiro: { t: 'Financeiro', v: vFinanceiro },
+  entradas:   { t: 'Entradas', v: vEntradas, part: tabEntradas },
+  despesas:   { t: 'Despesas', v: vDespesas, part: tabDespesas },
+  relatorios: { t: 'Relatório', v: vRelatorios },
+  igreja:     { t: 'Igreja', v: vIgreja },
+  historia:   { t: 'História da igreja', v: vHistoria },
+  arquivos:   { t: 'Arquivos', v: vArquivos },
+  config:     { t: 'Configurações', v: vConfig },
+  admin:      { t: 'Administração', v: vAdmin, part: () => (ui.adminTab === 'log' ? admLogTabela() : '') },
+};
+let rotaParam = '', rotaSub = '';
 function renderNav() {
-  const hIso = iso(hoje()), agora = new Date();
-  const temCultoHoje = cultosDoDia(hoje()).some(c => fimDoCulto(c) > agora);
-  const evProx = db.eventos.filter(e => { const d = diasAte(e.data); return d >= 0 && d <= 7; }).length;
-  $('#nav').innerHTML = NAV.map(g => {
-    const itens = g.itens.filter(([r]) => pode(r));
-    if (!itens.length) return '';
-    const meu = g.g === 'Pessoas' && usuario.membroId ? [['membro/' + usuario.membroId, 'user', 'Meu perfil']] : [];
-    return `<div class="nav-g">${g.g}</div>` + [...meu, ...itens].map(([r, i, l]) => {
-      const extra = r === 'cultos' && temCultoHoje ? '<span class="nav-dot"></span>' : r === 'eventos' && evProx ? `<span class="nav-badge">${evProx}</span>` : r === 'admin' && db.usuarios.some(u => u.papel === 'pendente') ? `<span class="nav-badge">${db.usuarios.filter(u => u.papel === 'pendente').length}</span>` : '';
-      const ativo = rotaAtual === r || (r === 'membros' && rotaAtual === 'membro' && rotaParam !== usuario.membroId) || r === 'membro/' + rotaParam && rotaAtual === 'membro';
-      return `<a href="#${r}" class="nav-a ${ativo ? 'active' : ''}" data-tip="${l}" data-tip-mini>${ic(i)}<span class="lbl">${l}</span>${extra}</a>`;
-    }).join('');
+  const grupoDe = r => (NAV.find(n => n[3].includes(r)) || [])[0];
+  const meu = usuario.membroId && db.membros.some(m => m.id === usuario.membroId) ? [['membro/' + usuario.membroId, 'user', 'Meu perfil', []]] : [];
+  $('#nav').innerHTML = [...NAV.filter(n => pode(n[0])), ...meu].map(([r, i, l]) => {
+    const meuPerfil = rotaAtual === 'membro' && rotaParam === usuario.membroId && meu.length;
+    const on = r.startsWith('membro/') ? meuPerfil : grupoDe(rotaAtual) === r && !meuPerfil;
+    return `<a href="#${r}" class="nav-a ${on ? 'active' : ''}" ${on ? 'aria-current="page"' : ''} data-tip="${l}" data-tip-mini>${ic(i)}<span class="lbl">${l}</span></a>`;
   }).join('');
-  const prox = proximosCultos(1)[0];
-  $('#sbNext').innerHTML = prox ? `<button class="sb-next" style="--c1:${prox.cor};--c2:${prox.cor2}" data-act="abrirCulto" data-key="${prox.key}"><small>${prox.data === hIso ? 'Hoje' : 'Próximo culto'}</small><b>${esc(prox.nome)}</b><span>${DIAS_C[parse(prox.data).getDay()]}, ${fmtDM(prox.data)} · ${prox.inicio}</span>${ic(prox.ic)}</button>` : '';
 }
 function renderUser() {
   if (!usuario) return;
   const mb = db.membros.find(x => x.id === usuario.membroId);
-  $('#sbUser').innerHTML = `${avatar(usuario.nome, '', mb && mb.foto)}<span class="who"><b>${esc(usuario.nome)}</b><small>${usuario.geral ? 'Administrador geral' : (PAPEIS[usuario.papel] || PAPEIS.pendente).nome}</small></span><button class="icon-btn" data-act="sair" data-tip="Sair" aria-label="Sair do sistema">${ic('logout')}</button>`;
-  const top = $('#topAdd');
-  top.innerHTML = edita('financeiro') ? `<button class="btn primary" data-act="novaEntrada">${ic('plus')}<span class="top-lbl">Lançar</span></button>` : edita('membros') ? `<button class="btn primary" data-act="novoMembro">${ic('plus')}<span class="top-lbl">Membro</span></button>` : '';
+  $('#sbUser').innerHTML = `<a class="who-cell" href="#config" data-tip="Configurações" data-tip-mini>${avatar(usuario.nome, '', mb && mb.foto)}<span class="who"><b>${esc(usuario.nome)}</b><small>Configurações</small></span></a><button class="icon-btn" data-act="sair" data-tip="Sair" aria-label="Sair do sistema">${ic('logout')}</button>`;
 }
 function render(animar = true) {
   if (!usuario) return;
-  let [nome, param = ''] = (location.hash.slice(1) || 'painel').split('/');
+  let [nome, param = '', sub = ''] = (location.hash.slice(1) || 'painel').split('/');
   if (!ROTAS[nome]) nome = 'painel';
   const permitido = nome === 'membro' ? (pode('membros') || (param && param === usuario.membroId)) : pode(nome);
-  if (!permitido) { nome = 'painel'; param = ''; history.replaceState(null, '', '#painel'); }
-  const trocou = nome !== rotaAtual || param !== rotaParam;
-  rotaAtual = nome; rotaParam = param;
-  const r = ROTAS[nome];
-  const mb = nome === 'membro' ? db.membros.find(x => x.id === param) : null;
-  $('#pageTitle').textContent = mb ? mb.nome : r.t;
-  $('#pageSub').textContent = r.s;
-  document.title = `${mb ? mb.nome : r.t} · AD Extensão de Oriximiná`;
+  if (!permitido) { nome = 'painel'; param = sub = ''; history.replaceState(null, '', '#painel'); }
+  rotaAtual = nome; rotaParam = param; rotaSub = sub;
+  const mb = nome === 'membro' ? db.membros.find(x => x.id === param) : null, y = scrollY;
+  document.title = `${mb ? mb.nome : ROTAS[nome].t} | AD Oriximiná`;
   renderNav(); renderUser();
-  const v = $('#view'), y = scrollY;
-  v.innerHTML = r.v();
-  if (animar || trocou) { v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter'); animarNumeros(v); }
-  else { v.classList.remove('enter'); scrollTo(0, y); }
-  tick(); atualizarSino();
+  $('#view').innerHTML = ROTAS[nome].v();
+  if (!animar) scrollTo(0, y);
+  atualizarSino();
+  if (nome === 'membro' && sub === 'arquivos') preencherArquivos(param);
   const imp = $('#importFile'); if (imp) imp.addEventListener('change', importar);
 }
 function importar(ev) {
@@ -1910,59 +1579,37 @@ function importar(ev) {
   };
   reader.readAsText(file);
 }
-const artAuth = () => { const g = IG(); return `
-  <section class="auth-art" style="background-image:url('img/igreja.jpg')">
-    <img src="img/logo.png" class="logo" alt="Logo da Assembleia de Deus – Extensão de Oriximiná">
-    <h2>${esc(g.nome)}</h2>
-    <p class="tag">${esc(g.extensao)} · desde ${esc(g.desde)}</p>
-    <p class="addr">${ic('pin')} ${esc(enderecoCompleto())}</p>
-    <div class="chips"><span class="chip">Dom 08h · EBD</span><span class="chip">Dom 19h30 · Culto</span><span class="chip">Qua 19h30 · Treinamento</span><span class="chip">Sex 19h30 · Oração</span><span class="chip">Sáb 07h · Círculo de Oração</span></div>
-  </section>`; };
 function mostrarAuth(html) {
+  const g = IG();
   $('#app').hidden = true;
   const a = $('#auth'); a.hidden = false;
-  a.innerHTML = artAuth() + `<section class="auth-side"><div class="auth-card">${html}</div></section>`;
+  a.innerHTML = `<section class="auth-side"><div class="auth-card"><img src="img/logo.png" class="logo" alt="${esc(g.nome)}, ${esc(g.extensao)}">${html}</div></section><section class="auth-art" style="background-image:url('img/igreja.jpg')" role="img" aria-label="Fachada do templo em Curuá"></section>`;
   const f = a.querySelector('input'); if (f) f.focus();
 }
 function telaAuth(modo = 'login') {
-  const T = {
-    login: ['Área restrita', 'Entrar no sistema', 'Use seu e-mail e senha.', 'lock', 'Entrar'],
-    criar: ['Novo acesso', 'Criar minha conta', 'Depois de criar, um administrador libera o seu acesso.', 'user', 'Criar conta'],
-    esqueci: ['Recuperar acesso', 'Esqueci minha senha', 'Enviaremos um link para você criar uma nova senha.', 'key', 'Enviar link'],
-  }[modo] || [];
+  const T = { login: ['Entrar', '', 'Entrar'], criar: ['Criar conta', 'Depois de criar, um administrador libera seu acesso.', 'Criar conta'], esqueci: ['Esqueci a senha', 'Você recebe por e-mail um link para criar outra.', 'Enviar link'] }[modo];
   mostrarAuth(`
-    <span class="auth-badge">${ic('shield')} ${T[0]}</span>
-    <h1>${T[1]}</h1><p>${T[2]}</p>
+    <h1>${T[0]}</h1>${T[1] ? `<p class="muted">${T[1]}</p>` : ''}
     <form data-form="${modo}" autocomplete="on">
-      ${modo === 'criar' ? campo('Seu nome completo', inp('nome', '', 'text', 'required autocomplete="name"')) : ''}
+      ${modo === 'criar' ? campo('Nome completo', inp('nome', '', 'text', 'required autocomplete="name"')) : ''}
       ${campo('E-mail', inp('email', '', 'email', 'required autocomplete="email" autocapitalize="none" spellcheck="false"'))}
       ${modo !== 'esqueci' ? campo('Senha', pwField('senha', modo === 'criar' ? 'new-password' : 'current-password', 'required')) : ''}
-      ${modo === 'criar' ? campo('Confirmar senha', pwField('senha2', 'new-password', 'required')) : ''}
-      ${modo === 'login' ? `<label class="check"><input type="checkbox" name="lembrar" checked> Manter conectado neste aparelho</label>` : ''}
+      ${modo === 'criar' ? campo('Repita a senha', pwField('senha2', 'new-password', 'required')) : ''}
+      ${modo === 'login' ? '<label class="check"><input type="checkbox" name="lembrar" checked> Continuar conectado neste aparelho</label>' : ''}
       <div class="auth-err" id="authErr" role="alert"></div>
-      <button class="btn primary lg" type="submit">${ic(T[3])} ${T[4]}</button>
+      <button class="btn primary lg" type="submit">${T[2]}</button>
     </form>
-    <div class="auth-links">
-      ${modo === 'login' ? `<button class="lnk" data-act="authModo" data-v="esqueci">Esqueci minha senha</button><button class="lnk" data-act="authModo" data-v="criar">Criar conta</button>` : `<button class="lnk" data-act="authModo" data-v="login">${ic('left')} Voltar para entrar</button>`}
-    </div>
-    <p class="auth-note">${ic('lock')} Dados protegidos na nuvem (Google Firebase).</p>`);
+    <div class="auth-links">${modo === 'login' ? '<button class="lnk" data-act="authModo" data-v="esqueci">Esqueci a senha</button><button class="lnk" data-act="authModo" data-v="criar">Criar conta</button>' : '<button class="lnk" data-act="authModo" data-v="login">Voltar para entrar</button>'}</div>`);
 }
 function telaPendente() {
   const u = auth.currentUser; if (!u) return telaAuth();
   mostrarAuth(`
-    <span class="auth-badge">${ic('clock')} Aguardando liberação</span>
-    <h1>Olá, ${esc((u.displayName || u.email || '').split(' ')[0])}!</h1>
-    <p>Sua conta <b>${esc(u.email)}</b> foi criada. ${usuario && usuario.ativo === false ? 'Ela está <b>desativada</b> no momento.' : 'Um administrador precisa liberar o seu acesso.'}</p>
-    <div class="pend-steps">
-      <div class="${u.emailVerified ? 'ok' : ''}">${ic(u.emailVerified ? 'check' : 'msg')}<span><b>Confirmar e-mail</b><small>${u.emailVerified ? 'E-mail confirmado.' : 'Abra o link que enviamos para o seu e-mail (veja também o spam).'}</small></span></div>
-      <div>${ic('shield')}<span><b>Liberação do administrador</b><small>Assim que for liberado, toque em "Verificar novamente".</small></span></div>
-    </div>
+    <h1>Falta liberar seu acesso</h1>
+    <p>A conta ${esc(u.email)} ${usuario && usuario.ativo === false ? 'está desativada. Fale com o administrador.' : 'foi criada. Um administrador da igreja precisa liberar.'}</p>
+    ${u.emailVerified ? '' : '<p>Confirme também seu e-mail pelo link que enviamos. Ele pode estar no spam.</p>'}
     <div class="auth-err" id="authErr" role="alert"></div>
-    <div class="form-actions" style="justify-content:stretch;flex-direction:column">
-      <button class="btn primary lg" data-act="jaConfirmei">${ic('check')} Verificar novamente</button>
-      ${u.emailVerified ? '' : `<button class="btn" data-act="reenviarVerif">${ic('msg')} Reenviar e-mail de confirmação</button>`}
-      <button class="btn" data-act="sair">${ic('logout')} Sair</button>
-    </div>`);
+    <button class="btn primary lg" data-act="jaConfirmei">Verificar de novo</button>
+    <div class="auth-links">${u.emailVerified ? '' : '<button class="lnk" data-act="reenviarVerif">Reenviar o e-mail</button>'}<button class="lnk" data-act="sair">Sair</button></div>`);
 }
 let nomeCadastro = '';
 async function entrarComo(user) {
@@ -1984,7 +1631,7 @@ async function entrarComo(user) {
   if (!PAPEIS[usuario.papel] || usuario.papel === 'pendente' || usuario.ativo === false) { pararListeners(); telaPendente(); return; }
   updateDoc(ref, { ultimoAcesso: agora }).catch(() => {});
   db = normalizar({});
-  base = { membros: new Map(), entradas: new Map(), despesas: new Map(), eventos: new Map(), cultos: new Map(), log: new Map(), config: '' };
+  base = { membros: new Map(), entradas: new Map(), despesas: new Map(), eventos: new Map(), cultos: new Map(), log: new Map(), historia: new Map(), config: '' };
   const ultimo = snap.data().ultimoAcesso;
   iniciarListeners();
   if (!ultimo || Date.now() - new Date(ultimo) > 3600000) { registrar('Entrou no sistema'); salvar(); }
@@ -1993,18 +1640,20 @@ async function entrarComo(user) {
 function iniciarApp() {
   const a = $('#auth'); a.hidden = true; a.innerHTML = '';
   $('#app').hidden = false;
-  renderUser();
   if (!location.hash || location.hash === '#') history.replaceState(null, '', '#painel');
   render();
   verificarAlertas();
-  const agora = new Date(), hc = cultosDoDia(hoje()).filter(c => fimDoCulto(c) > agora);
-  if (hc.length) setTimeout(() => toast(`Hoje: ${hc.map(c => `${c.nome} às ${c.inicio}`).join(' · ')}`, 'info'), 700);
+  Pasta.iniciar(s => {
+    if (s.novas && s.novas.length === 1) toast(`Pasta criada: Membros › ${s.novas[0]}`, 'ok');
+    s.novas = [];
+    if (rotaAtual === 'arquivos' || (rotaAtual === 'membro' && rotaSub === 'arquivos' && !s.gravando)) agendarRender();
+  }).then(() => { Pasta.agendar(dadosPasta, 500); if (rotaAtual === 'painel') agendarRender(); });
 }
 
 /* ---------- Eventos globais ---------- */
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');
-  if (el) { const fn = ACT[el.dataset.act]; if (fn) { if (el.tagName !== 'A' || el.dataset.act !== 'irAdminIgreja') e.preventDefault(); fn(el.dataset, el); if (el.closest('#sidebar') && innerWidth <= 900) document.body.classList.remove('menu-open'); return; } }
+  if (el) { const fn = ACT[el.dataset.act]; if (fn) { e.preventDefault(); fn(el.dataset, el); if (el.closest('#sidebar') && innerWidth <= 900) document.body.classList.remove('menu-open'); return; } }
   const p = $('#notifPanel');
   if (!p.hidden && !e.target.closest('#notifPanel') && !e.target.closest('#bellBtn')) p.hidden = true;
 });
@@ -2042,6 +1691,5 @@ onAuthStateChanged(auth, user => {
   entrarComo(user);
 });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
-setInterval(tick, 1000);
 setInterval(verificarAlertas, 30000);
-setInterval(() => { if (usuario && !modal.open && rotaAtual === 'painel' && document.visibilityState === 'visible' && new Date().getSeconds() < 2) renderNav(); }, 1000);
+setInterval(() => { if (usuario && rotaAtual === 'painel' && document.visibilityState === 'visible') agendarRender(); }, 60000);

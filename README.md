@@ -5,13 +5,19 @@ Sistema de gestão da igreja em Curuá – PA (Tv. Ten-Cel. Josino Cardoso Monte
 - **Site:** https://silvaelielsilva227-droid.github.io/igreja-ad-oriximina/
 - **Apps (Windows .exe e Android .apk):** aba [Releases](https://github.com/silvaelielsilva227-droid/igreja-ad-oriximina/releases/latest)
 
-## Funções
-- Painel com próximo culto, contagem regressiva, gráficos e aniversariantes
-- Agenda automática de cultos (EBD, Senhoras, Senhores, Celebração, Ceia, Treinamento, Oração, Círculo de Oração)
-- Dízimos, ofertas, despesas, recibos e relatórios
-- Perfil completo de cada membro (foto, dados, vida cristã, contribuições, participação)
-- Eventos, notificações da programação e busca rápida (Ctrl+K)
-- Contas de acesso: Administrador, Pastor/Pastora, Tesoureiro(a), Secretário(a) e Membro
+## Telas
+- **Início:** próximo culto, próximos dias, o que falta resolver e aniversários da semana
+- **Agenda:** cultos e eventos
+- **Membros:** cada pessoa tem uma pasta com dados, vida na igreja, contribuições, cultos e arquivos
+- **Financeiro:** resumo, entradas, despesas e relatório do mês
+- **Igreja:** informações e história
+- **Arquivos:** a pasta AD Oriximiná neste aparelho
+- **Administração:** usuários, dados da igreja, caixa, backup e atividades
+
+## Pasta AD Oriximiná
+O programa do Windows cria a pasta em Documentos já na instalação, e o app do Android em Documentos do
+celular. Cada aparelho recebe só o que o acesso da pessoa permite ver. O sistema atualiza os arquivos e
+nunca apaga nada da pasta.
 
 ## Tecnologia
 HTML, CSS e JavaScript puro · Firebase Authentication + Cloud Firestore · GitHub Pages ·
