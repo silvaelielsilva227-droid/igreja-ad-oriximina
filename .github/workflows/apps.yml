@@ -157,7 +157,7 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          script: adb install -r AD-Oriximina.apk && node ferramentas/teste-android.js
+          script: adb install -r AD-Oriximina.apk && adb logcat -G 8M && node ferramentas/teste-android.js
 
   publicar:
     name: Publicar na página de downloads
