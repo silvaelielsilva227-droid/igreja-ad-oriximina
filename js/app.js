@@ -1525,22 +1525,25 @@ function relatorioHistoria() {
     abertura: `Uma igreja começa muito antes do templo. Começa em oração, em portas que se abrem e em gente simples que acredita no que ainda não vê.\n\nEm ${g.desde}, em ${g.cidade}, nasceu a ${g.extensao} da Assembleia de Deus. Desde então, muitas mãos serviram, muitas vozes louvaram e muitas vidas encontraram aqui uma família.\n\nEstas páginas guardam a memória de quem plantou, de quem cuidou e de quem continua caminhando. São uma forma de agradecer e de não esquecer.`,
     encerramento: 'Esta história não termina aqui. Ela continua em cada culto, em cada visita e em cada pessoa que entra pela porta pela primeira vez.\n\nA todos que fizeram parte dela, com o nome escrito nestas páginas ou guardado somente no coração de Deus, o nosso muito obrigado.',
     versiculo: 'Até aqui nos ajudou o Senhor. (1 Samuel 7.12)',
+    h_origem: 'Como tudo começou', h_pastores: 'Quem cuidou desta igreja', h_momentos: 'Dias que ficaram na memória', extraTitulo: '', extra: '',
   };
   const parte = (id, titulo, sub, foto, texto) => { auto[id] = texto; return { id, titulo, sub, foto: fotoOk(foto), texto: tx[id] ?? texto }; };
   const v = k => tx[k] ?? auto[k];
-  const origem = o && o.texto ? parte('origem', 'Como tudo começou', '', o.foto, o.texto) : null;
+  const origem = o && o.texto ? parte('origem', v('h_origem'), '', o.foto, o.texto) : null;
   const dosPastores = ps.map((p, i) => parte(p.id, nomesPastor(p), periodo(p), p.foto, textoPastor(p, i, i === ps.length - 1)));
   const dosMomentos = momentos().map(h => parte(h.id, h.titulo, dataTexto(h.data), h.foto, h.texto || ''));
-  return { titulo: v('titulo'), abertura: v('abertura'), encerramento: v('encerramento'), versiculo: v('versiculo'), origem, pastores: dosPastores, momentos: dosMomentos, auto, mudado: Object.keys(tx).length > 0 };
+  return { titulo: v('titulo'), abertura: v('abertura'), encerramento: v('encerramento'), versiculo: v('versiculo'), hPastores: v('h_pastores'), hMomentos: v('h_momentos'), extraTitulo: v('extraTitulo'), extra: v('extra'), origem, pastores: dosPastores, momentos: dosMomentos, auto, mudado: Object.keys(tx).length > 0 };
 }
-function corpoRelatorio(r) {
+function corpoRelatorio(r, edita = false) {
+  const ed = (k, o) => (edita ? `<button type="button" class="btn sm rh-ed no-print" data-act="editarRelatorio" data-k="${esc(k)}" aria-label="Editar ${esc(o)}">${ic('edit')}Editar</button>` : '');
   const p = t => String(t).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean).map(x => `<p>${esc(x).replace(/\n/g, '<br>')}</p>`).join('');
-  const bloco = x => `<section class="rh-p"><h3>${esc(x.titulo)}</h3>${x.sub ? `<p class="rh-d">${esc(x.sub)}</p>` : ''}${x.foto ? `<img src="${esc(x.foto)}" alt="">` : ''}${p(x.texto)}</section>`;
-  return `<h1>${esc(r.titulo)}</h1><div class="rh-a">${p(r.abertura)}</div>
-    ${r.origem ? `<h2>${r.origem.titulo}</h2><section class="rh-p">${r.origem.foto ? `<img src="${esc(r.origem.foto)}" alt="">` : ''}${p(r.origem.texto)}</section>` : ''}
-    ${r.pastores.length ? `<h2>Quem cuidou desta igreja</h2>${r.pastores.map(bloco).join('')}` : ''}
-    ${r.momentos.length ? `<h2>Dias que ficaram na memória</h2>${r.momentos.map(bloco).join('')}` : ''}
-    <div class="rh-f">${p(r.encerramento)}${r.versiculo ? `<blockquote>${esc(r.versiculo)}</blockquote>` : ''}</div>`;
+  const bloco = x => `<section class="rh-p">${ed(x.id, x.titulo)}<h3>${esc(x.titulo)}</h3>${x.sub ? `<p class="rh-d">${esc(x.sub)}</p>` : ''}${x.foto ? `<img src="${esc(x.foto)}" alt="">` : ''}${p(x.texto)}</section>`;
+  return `<h1>${esc(r.titulo)}</h1><div class="rh-a">${ed('abertura', 'a abertura')}${p(r.abertura)}</div>
+    ${r.origem ? `<h2>${esc(r.origem.titulo)}</h2><section class="rh-p">${ed('origem', r.origem.titulo)}${r.origem.foto ? `<img src="${esc(r.origem.foto)}" alt="">` : ''}${p(r.origem.texto)}</section>` : ''}
+    ${r.pastores.length ? `<h2>${esc(r.hPastores)}</h2>${r.pastores.map(bloco).join('')}` : ''}
+    ${r.momentos.length ? `<h2>${esc(r.hMomentos)}</h2>${r.momentos.map(bloco).join('')}` : ''}
+    ${r.extra ? `${r.extraTitulo ? `<h2>${esc(r.extraTitulo)}</h2>` : ''}<section class="rh-p">${ed('extra', 'o trecho extra')}${p(r.extra)}</section>` : ''}
+    <div class="rh-f">${ed('encerramento', 'o encerramento')}${p(r.encerramento)}${r.versiculo ? `<blockquote>${esc(r.versiculo)}</blockquote>` : ''}</div>`;
 }
 const CSS_RELATORIO = `h1 { margin: 6px 0 20px; font-size: 32px; line-height: 1.15; text-wrap: balance; } h2 { margin: 38px 0 14px; padding-bottom: 7px; border-bottom: 1.5px solid; font-size: 22px; break-after: avoid; }
   h3 { margin: 0; font-size: 18px; break-after: avoid; } p { margin: 0 0 12px; orphans: 3; widows: 3; }
@@ -1556,27 +1559,33 @@ const htmlRelatorio = () => {
 function vBiografia() {
   const adm = papel() === 'admin', r = relatorioHistoria(), falta = [!r.origem && 'como tudo começou', !r.pastores.length && 'os pastores e pastoras'].filter(Boolean);
   return `
-  ${cab('Relatório da história', `<a class="btn" href="#historia">Voltar</a>${adm ? '<button class="btn" data-act="editarRelatorio">Editar o texto</button>' : ''}<button class="btn primary" data-act="imprimirRelatorio">Imprimir ou salvar em PDF</button>`)}
+  ${cab('Relatório da história', `<a class="btn" href="#historia">Voltar</a>${adm ? `<button class="btn" data-act="editarRelatorio">${ic('edit')}Editar relatório</button>` : ''}<button class="btn primary" data-act="imprimirRelatorio">Imprimir ou salvar em PDF</button>`)}
   ${adm && falta.length ? `<p class="muted">Ainda falta registrar ${falta.join(' e ')}. Assim que você registrar na tela <a href="#historia">História</a>, aparece aqui.</p>` : ''}
-  <article class="folha rh">${cabTela('HISTÓRIA DA IGREJA')}${corpoRelatorio(r)}</article>`;
+  <article class="folha rh">${cabTela('HISTÓRIA DA IGREJA')}${corpoRelatorio(r, adm)}</article>`;
 }
-function abrirRelatorio() {
+function abrirRelatorio(alvo = '') {
   if (papel() !== 'admin') return;
   const r = relatorioHistoria(), partes = [r.origem, ...r.pastores, ...r.momentos].filter(Boolean);
   const area = (rotulo, k, v, linhas) => campo(rotulo, `<textarea name="t_${k}" rows="${linhas || Math.min(14, 3 + Math.ceil(v.length / 85))}">${esc(v)}</textarea>`, 'full');
   abrirModal({
     titulo: 'Editar o relatório da história', largo: true,
-    corpo: `<p class="muted">Mude o que quiser. Deixe uma linha em branco entre um parágrafo e outro. Para voltar uma parte ao texto automático, apague tudo o que está nela.</p><div class="form-grid">
+    corpo: `<p class="muted">Mude o que quiser. Deixe uma linha em branco entre um parágrafo e outro. Para voltar uma parte ao texto automático, apague tudo o que está nela. Nomes, datas e fotos você muda na tela História.</p><div class="form-grid">
       ${campo('Título', inp('t_titulo', r.titulo), 'full')}
       ${area('Abertura', 'abertura', r.abertura)}
+      ${r.origem ? campo('Título da parte do começo', inp('t_h_origem', r.origem.titulo), 'full') : ''}
+      ${r.pastores.length ? campo('Título da parte dos pastores', inp('t_h_pastores', r.hPastores), 'full') : ''}
+      ${r.momentos.length ? campo('Título da parte dos acontecimentos', inp('t_h_momentos', r.hMomentos), 'full') : ''}
       ${partes.map(x => area(esc(x.titulo) + (x.sub ? `, ${esc(x.sub[0].toLowerCase() + x.sub.slice(1))}` : ''), x.id, x.texto)).join('')}
+      ${campo('Título de um trecho extra, se quiser', inp('t_extraTitulo', r.extraTitulo, 'text', 'placeholder="Agradecimentos"'), 'full')}
+      ${area('Texto do trecho extra', 'extra', r.extra)}
       ${area('Encerramento', 'encerramento', r.encerramento)}
       ${campo('Versículo final', inp('t_versiculo', r.versiculo), 'full')}</div>`,
     rodape: `${r.mudado ? '<button type="button" class="btn" data-mact="auto">Voltar tudo ao automático</button>' : ''}<span class="sp"></span><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn primary">Salvar relatório</button>`,
+    aoAbrir: f => { const c = alvo && f.elements['t_' + alvo]; if (c) { c.scrollIntoView({ block: 'center' }); c.focus({ preventScroll: true }); } },
     acoes: { auto: () => { if (!confirm('Descartar o que foi reescrito e voltar ao texto automático?')) return; db.historia = db.historia.filter(h => h.tipo !== 'relatorio'); registrar('Atualizou a história da igreja', 'Relatório'); salvar(); fecharModal(); render(); toast('Texto automático de volta.', 'ok'); } },
     aoSalvar: f => {
       const limpo = s => String(s).replace(/\r\n/g, '\n').trim(), antigos = (db.historia.find(h => h.tipo === 'relatorio') || {}).textos || {}, textos = {};
-      Object.keys(r.auto).forEach(k => { const v = limpo(f['t_' + k] ?? ''); if (v && v !== limpo(r.auto[k])) textos[k] = v; });
+      Object.keys(r.auto).forEach(k => { if (f['t_' + k] === undefined) { if (antigos[k]) textos[k] = antigos[k]; return; } const v = limpo(f['t_' + k]); if (v && v !== limpo(r.auto[k])) textos[k] = v; });
       const tinha = Object.keys(antigos).length;
       db.historia = db.historia.filter(h => h.tipo !== 'relatorio');
       if (Object.keys(textos).length) db.historia.push({ id: 'relatorio', tipo: 'relatorio', titulo: 'Relatório', data: iso(hoje()), texto: '', textos });
@@ -1965,7 +1974,7 @@ const ACT = {
   filtroEvt: d => { ui.f.evt = d.v; render(); },
   imprimir: () => window.print(),
   imprimirRelatorio: () => imprimirHtml(htmlRelatorio()),
-  editarRelatorio: () => abrirRelatorio(),
+  editarRelatorio: d => abrirRelatorio(d.k),
   abrirCulto: d => abrirCulto(d.key),
   lancarOferta: d => abrirOferta(d.lote),
   novaEntrada: d => abrirEntrada(null, d.tipo ? { tipo: d.tipo } : {}),

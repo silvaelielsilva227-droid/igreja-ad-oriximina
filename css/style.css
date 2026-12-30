@@ -568,3 +568,6 @@ button.capa-p { cursor: pointer; } button.capa-p:hover { background: rgba(10, 30
   #view .uc td.num:not(:last-child), .inicio .uc td { padding: 0; border: 0; } .uc td:nth-child(-n+2) { grid-row: 1 / span 2; } .uc td:nth-child(n+3) { grid-column: 3; } .uc td:nth-child(4) { color: var(--tinta-2); }
   .uc td:first-child .muted { display: block; } .uc-p::after { content: " presentes"; color: var(--tinta-2); }
 }
+
+/* Edição dos relatórios */
+.rh-ed { float: right; margin: 0 0 8px 12px; font: 500 14px/1.2 "Libre Franklin", system-ui, sans-serif; } .rh-ed .ic { width: 15px; height: 15px; }
