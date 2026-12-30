@@ -256,7 +256,7 @@ function pararListeners() { unsubs.forEach(u => { try { u(); } catch (e) { /* ig
 function iniciarListeners() {
   pararListeners();
   const erro = col => e => console.warn('Firestore', col, e.code);
-  const chegou = (col, snap) => { if (!snap.metadata.fromCache) carregado.add(col); agendarRender(); Pasta.agendar(dadosPasta); };
+  const chegou = (col, snap) => { if (!snap.metadata.fromCache) carregado.add(col); agendarRender(); Pasta.agendar(dadosPasta); if (col === 'config' || col === 'membros') guardarTesoureiros(); };
   const lista = col => snap => { db[col] = snap.docs.map(d => ({ ...d.data(), id: d.id })); base[col] = new Map(db[col].map(x => [x.id, estavel(x)])); chegou(col, snap); };
   const ouvir = (col, q) => unsubs.push(onSnapshot(q || collection(fs, col), lista(col), erro(col)));
   ouvir('membros'); ouvir('eventos');
@@ -278,7 +278,7 @@ function iniciarListeners() {
   }, erro('config')));
   if (papel() === 'admin') {
     ouvir('log', query(collection(fs, 'log'), orderBy('t', 'desc'), limit(300)));
-    unsubs.push(onSnapshot(collection(fs, 'users'), snap => { db.usuarios = snap.docs.map(d => ({ ...d.data(), id: d.id })); agendarRender(); }, erro('users')));
+    unsubs.push(onSnapshot(collection(fs, 'users'), snap => { db.usuarios = snap.docs.map(d => ({ ...d.data(), id: d.id })); if (!snap.metadata.fromCache) carregado.add('users'); agendarRender(); guardarTesoureiros(); }, erro('users')));
   }
   unsubs.push(onSnapshot(doc(fs, 'users', usuario.id), s => {
     if (!s.exists()) return;
@@ -657,11 +657,29 @@ function opcoesCultos(ds, selecionado) {
   const lista = ds ? cultosDoDia(parse(ds)).filter(c => !c.cancelado || c.key === selecionado) : [];
   return `<option value="">— Sem vínculo com culto —</option>` + lista.map(c => `<option value="${c.key}" ${c.key === selecionado ? 'selected' : ''}>${esc(c.nome)} (${c.inicio})</option>`).join('');
 }
+/* ---------- Tesoureiros (arrecadador do recibo) ----------
+   Vale quem está marcado na ficha de membro e quem tem acesso de tesoureiro no sistema.
+   Só o administrador enxerga as contas, então ele deixa os nomes em config.tesoureiros para os outros. */
+const nomeDaConta = u => String((db.membros.find(m => m.id && m.id === u.membroId) || u).nome || '').trim();
+const contasTesoureiro = () => db.usuarios.filter(u => u.papel === 'tesoureiro' && u.ativo !== false).map(nomeDaConta).filter(Boolean).sort((a, b) => a.localeCompare(b));
+function tesoureiros() {
+  const nomes = [...db.membros.filter(m => m.tesoureiro && m.ativo !== false).map(m => m.nome), ...(papel() === 'admin' ? contasTesoureiro() : db.config.tesoureiros || []), ...(papel() === 'tesoureiro' ? [nomeDaConta(usuario)] : [])];
+  const vistos = new Set();
+  return nomes.filter(n => { const k = norm(n); if (!k || vistos.has(k)) return false; vistos.add(k); return true; }).sort((a, b) => a.localeCompare(b));
+}
+function guardarTesoureiros() {
+  if (papel() !== 'admin' || !carregado.has('config') || !carregado.has('users') || !carregado.has('membros')) return;
+  const n = contasTesoureiro(); if (JSON.stringify(n) === JSON.stringify(db.config.tesoureiros || [])) return;
+  db.config.tesoureiros = n; salvar();
+}
 function abrirEntrada(id, pre = {}) {
   if (!edita('financeiro')) return;
   const e = id ? db.entradas.find(x => x.id === id) : { data: iso(hoje()), forma: 'Dinheiro', ...pre };
   if (!e) return;
   const grupo = id ? doRecibo(e) : [], numero = e.numero || proximoRecibo();
+  // Um tesoureiro só: já vem preenchido. Mais de um: vem quem está usando, se for um deles; senão, a pessoa marca
+  const tes = tesoureiros(), eu = tes.find(n => norm(n) === norm(nomeDaConta(usuario)));
+  const arrecadador = id ? e.arrecadador || '' : tes.length === 1 ? tes[0] : eu || '';
   const de = t => grupo.find(x => x.tipo === t) || {};
   // Nomes repetidos ganham o telefone ao lado, para o dízimo ir para a pessoa certa
   const conta = {}; db.membros.forEach(m => { conta[m.nome] = (conta[m.nome] || 0) + 1; });
@@ -678,7 +696,7 @@ function abrirEntrada(id, pre = {}) {
       ${LINHAS_RECIBO.map(linha).join('')}
       ${OUTRAS_LINHAS.filter(([t]) => de(t).id).map(linha).join('')}
       <div class="tl-total"><span>Total</span><output id="r_total">R$ 0,00</output></div>
-      <div class="tl-pe">${campo('Data', inp('data', e.data, 'date', 'required'))}${campo('Forma de pagamento', sel('forma', FORMAS, e.forma))}${campo('Culto', `<select name="cultoKey">${opcoesCultos(e.data, e.cultoKey)}</select>`)}${campo('Arrecadador', inp('arrecadador', e.arrecadador || usuario.nome))}</div>
+      <div class="tl-pe">${campo('Data', inp('data', e.data, 'date', 'required'))}${campo('Forma de pagamento', sel('forma', FORMAS, e.forma))}${campo('Culto', `<select name="cultoKey">${opcoesCultos(e.data, e.cultoKey)}</select>`)}<div class="field"><label class="fl" for="r_arr">Arrecadador</label><input id="r_arr" name="arrecadador" value="${esc(arrecadador)}" autocomplete="off" placeholder="${tes.length > 1 ? 'Marque ou escreva um nome' : 'Escreva o nome'}">${tes.length ? `<div class="tes" role="group" aria-label="Tesoureiros">${tes.map(n => `<button type="button" data-tes="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}</div></div>
     </div>`,
     rodape: '<button type="button" class="btn" data-close>Cancelar</button><span class="sp"></span><button type="button" class="btn" data-mact="imprimir">Salvar e imprimir</button><button type="submit" class="btn primary">Salvar recibo</button>',
     acoes: { imprimir: () => { mForm.dataset.imprimir = '1'; mForm.requestSubmit(); } },
@@ -691,6 +709,9 @@ function abrirEntrada(id, pre = {}) {
       });
       f.data.addEventListener('change', () => { f.cultoKey.innerHTML = opcoesCultos(f.data.value, ''); });
       if (!id && !e.cultoKey) { const cs = cultosValidos(parse(e.data)); if (cs.length) f.cultoKey.value = cs[cs.length - 1].key; }
+      const marcar = () => $$('[data-tes]', f).forEach(b => b.setAttribute('aria-pressed', norm(b.dataset.tes) === norm(f.arrecadador.value)));
+      $$('[data-tes]', f).forEach(b => b.addEventListener('click', () => { f.arrecadador.value = b.dataset.tes; marcar(); }));
+      f.arrecadador.addEventListener('input', marcar); marcar();
       somar();
       if (!id) f.nome.focus();
     },
@@ -804,7 +825,7 @@ function vPerfil(id) {
     dados: () => linhas([['Nascimento', mb.nascimento ? `${fmtData(mb.nascimento)} (${anos} anos)` : ''], ['Sexo', mb.sexo], ['Estado civil', mb.estadoCivil], ['Cônjuge', mb.conjuge], ['Profissão', mb.profissao], ['Telefone', mb.telefone], ['E-mail', mb.email], ['Endereço', mb.endereco]]) + (mb.obs ? `<h3>Observações</h3><p class="texto">${esc(mb.obs)}</p>` : ''),
     igreja: () => {
       const tempo = [[mb.conversao, 'Conversão'], [mb.batismo, 'Batismo nas águas'], [mb.batismoES, 'Batismo no Espírito Santo'], [mb.desde, 'Entrou para a igreja']].filter(x => x[0]).sort((a, b) => a[0].localeCompare(b[0]));
-      return linhas([['Cargo', mb.cargo], ['Departamento', mb.departamento], ['Ministérios', mb.ministerios]]) + `<h3>Caminhada</h3>${tempo.length ? `<ol class="linha">${tempo.map(([d, t]) => `<li><time>${fmtData(d)}</time><b>${t}</b></li>`).join('')}</ol>` : '<p class="muted">Sem datas de conversão ou batismo.</p>'}`;
+      return linhas([['Cargo', mb.cargo], ['Função', mb.tesoureiro ? 'Tesouraria' : ''], ['Departamento', mb.departamento], ['Ministérios', mb.ministerios]]) + `<h3>Caminhada</h3>${tempo.length ? `<ol class="linha">${tempo.map(([d, t]) => `<li><time>${fmtData(d)}</time><b>${t}</b></li>`).join('')}</ol>` : '<p class="muted">Sem datas de conversão ou batismo.</p>'}`;
     },
     contribuicoes: () => {
       const l = db.entradas.filter(e => e.membroId === mb.id).sort((a, b) => b.data.localeCompare(a.data)), ano = String(hoje().getFullYear());
@@ -862,7 +883,8 @@ function abrirMembro(id) {
         ${campo('Batismo no Espírito Santo', inp('batismoES', mb.batismoES || '', 'date'))}
         ${campo('Entrou para a igreja em', inp('desde', mb.desde || '', 'date'))}
         ${campo('Ministérios, separados por vírgula', inp('ministerios', mb.ministerios || '', 'text', 'placeholder="Louvor, recepção"'), 'full')}
-        <label class="switch full"><input type="checkbox" name="ativo" ${mb.ativo !== false ? 'checked' : ''}> Membro ativo</label>`)}
+        <label class="switch full"><input type="checkbox" name="ativo" ${mb.ativo !== false ? 'checked' : ''}> Membro ativo</label>
+        <label class="switch full"><input type="checkbox" name="tesoureiro" ${mb.tesoureiro ? 'checked' : ''}> É da tesouraria (aparece como arrecadador no recibo)</label>`)}
       <datalist id="lstMembros">${db.membros.filter(x => x.id !== id).map(x => `<option value="${esc(x.nome)}">`).join('')}</datalist>`,
     aoAbrir: f => {
       const atualizar = () => { $('#fotoPrev').innerHTML = avatar(f.nome.value || '?', 'xl', f.foto.value); };
@@ -873,7 +895,7 @@ function abrirMembro(id) {
     },
     aoSalvar: f => {
       const campos = ['nome', 'telefone', 'email', 'nascimento', 'sexo', 'estadoCivil', 'conjuge', 'profissao', 'cargo', 'departamento', 'conversao', 'batismo', 'batismoES', 'desde', 'ministerios', 'endereco', 'obs', 'foto'];
-      const reg = { id: id || uid(), ativo: f.ativo === 'on' };
+      const reg = { id: id || uid(), ativo: f.ativo === 'on', ...(f.tesoureiro === 'on' ? { tesoureiro: true } : {}) };
       campos.forEach(k => { reg[k] = String(f[k] ?? '').trim(); });
       if (!reg.nome) { mostrarPainel('pessoal'); toast('Escreva o nome do membro.', 'warn'); return false; }
       if (id) {

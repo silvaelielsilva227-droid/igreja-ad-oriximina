@@ -1,0 +1,3 @@
+# O sistema não é mais publicado como site: roda só dentro dos aplicativos.
+# Aqui tudo fica fora da página pública do GitHub.
+exclude: ["*", "**/*"]

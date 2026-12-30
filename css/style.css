@@ -471,6 +471,10 @@ select[aria-expanded="true"] { outline: 2px solid var(--azul); outline-offset: -
 @media (prefers-reduced-motion: reduce) { .caixa { animation: none; } }
 
 /* ---------- Mudança na programação ---------- */
+.tes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.tes button { min-height: 36px; padding: 6px 14px; border: 1px solid var(--linha-2); border-radius: 18px; background: var(--papel); color: var(--tinta); font-size: 14.5px; cursor: pointer; }
+.tes button:hover { background: var(--papel-2); }
+.tes button[aria-pressed="true"] { border-color: var(--azul); background: var(--azul-claro); color: var(--azul-forte); font-weight: 600; }
 .escolha { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .escolha input { position: absolute; opacity: 0; width: 1px; height: 1px; min-height: 0; }
 .escolha span { display: block; padding: 13px; border: 1px solid var(--linha-2); border-radius: 9px; text-align: center; font-weight: 500; cursor: pointer; }
