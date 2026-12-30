@@ -5,12 +5,14 @@ const aviso = (t, ok = true) => console.log(`::${ok ? 'notice' : 'error'} title=
 const confere = (nome, v, ok) => { aviso(`${ok ? 'PASSOU' : 'FALHOU'} ${nome}: ${JSON.stringify(v)}`, ok); if (!ok) throw new Error(nome); };
 let ws, n = 0; const espera = new Map();
 async function ligar() {
-  let pid, alvo;
+  // Cada abertura usa uma ligação nova: a antiga aponta para o aplicativo que já foi fechado
+  if (ws) { ws.close(); ws = null; } espera.clear();
+  let pid, alvo, ultimo = '';
   for (let i = 0; i < 40 && !alvo; i++) {
     await z(1500);
-    try { pid = adb(`shell pidof ${PKG}`); adb(`forward tcp:9222 localabstract:webview_devtools_remote_${pid}`); alvo = (await (await fetch('http://127.0.0.1:9222/json')).json()).find(p => p.type === 'page' && /localhost/.test(p.url)); } catch (e) { /* ainda abrindo */ }
+    try { pid = adb(`shell pidof ${PKG}`); adb(`forward tcp:9222 localabstract:webview_devtools_remote_${pid}`); alvo = (await (await fetch('http://127.0.0.1:9222/json', { headers: { connection: 'close' }, signal: AbortSignal.timeout(4000) })).json()).find(p => p.type === 'page' && /localhost/.test(p.url)); } catch (e) { ultimo = `pid ${pid} ${e.message} ${e.cause || ''}`; }
   }
-  if (!alvo) throw new Error('o app não abriu');
+  if (!alvo) throw new Error('o app não abriu: ' + ultimo);
   ws = new WebSocket(alvo.webSocketDebuggerUrl); await new Promise((ok, er) => { ws.onopen = ok; ws.onerror = er; });
   ws.onmessage = m => { const d = JSON.parse(m.data); if (espera.has(d.id)) { espera.get(d.id)(d); espera.delete(d.id); } };
 }
