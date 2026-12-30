@@ -10,7 +10,7 @@ Sistema de gestão da igreja em Curuá – PA (Tv. Ten-Cel. Josino Cardoso Monte
 - **Agenda:** cultos e eventos
 - **Membros:** cada pessoa tem uma pasta com dados, vida na igreja, contribuições, cultos e arquivos
 - **Financeiro:** resumo, entradas, despesas e relatório do mês
-- **Igreja:** informações e história
+- **Igreja:** informações, história (biografia e pastores) e patrimônio (utensílios e objetos)
 - **Arquivos:** a pasta AD Oriximiná neste aparelho
 - **Administração:** usuários, dados da igreja, caixa, backup e atividades
 

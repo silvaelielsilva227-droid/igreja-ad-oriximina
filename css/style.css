@@ -385,3 +385,19 @@ dialog::backdrop { background: rgba(16, 26, 37, .5); }
   section { break-inside: avoid; }
 }
 .guias, .abas { scrollbar-width: none; }
+
+/* ---------- História e patrimônio ---------- */
+.bio { max-width: 820px; }
+.bio > section + section { margin-top: 44px; }
+.bio h2 { font-size: 21px; margin-bottom: 12px; }
+.bio h3 { font-size: var(--t-g); margin: 0; }
+.bio > section > img { display: block; max-height: 420px; margin-bottom: 16px; border-radius: 6px; }
+.bio .texto { line-height: 1.65; margin-top: 8px; }
+.bio .lnk { margin-top: 10px; }
+.bio .btn { margin-top: 16px; }
+.pastores li { display: flex; gap: 24px; padding: 22px 0; border-top: 1px solid var(--linha); }
+.pastores li > img, .pastores li > .av { width: 120px; height: 146px; border-radius: 6px; object-fit: cover; flex: none; }
+.mini-foto { width: 40px; height: 40px; border-radius: 4px; object-fit: cover; background: var(--fundo); flex: none; }
+#hPrev img { margin-top: 12px; }
+@media (max-width: 640px) { .pastores li { gap: 16px; } .pastores li > img, .pastores li > .av { width: 84px; height: 104px; } }
+#view :is(th, td).num:not(:last-child) { padding-right: 24px; }

@@ -68,7 +68,7 @@ else {
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   app.whenReady().then(async () => {
     // Todo aparelho já começa com a pasta pronta, mesmo antes do login
-    for (const p of ['Membros', 'História da igreja', 'Financeiro', 'Cultos', 'Eventos', 'Backup']) await arq.criar(raiz(), [p]).catch(() => {});
+    for (const p of ['Membros', 'História da igreja', 'Patrimônio', 'Financeiro', 'Cultos', 'Eventos', 'Backup']) await arq.criar(raiz(), [p]).catch(() => {});
     criarJanela();
   });
   app.on('window-all-closed', () => app.quit());

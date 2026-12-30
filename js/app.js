@@ -13,7 +13,7 @@ import {
   collection, onSnapshot, writeBatch, query, orderBy, limit,
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { FIREBASE_CONFIG } from './firebase-config.js';
-import * as Pasta from './pasta.js?v=4.0';
+import * as Pasta from './pasta.js?v=4.1';
 
 const fbApp = initializeApp(FIREBASE_CONFIG);
 const auth = getAuth(fbApp);
@@ -77,9 +77,9 @@ const PAPEIS = {
 };
 const ACESSO = {
   admin: '*',
-  pastor: ['painel', 'cultos', 'financeiro', 'entradas', 'despesas', 'relatorios', 'membros', 'eventos', 'igreja', 'historia', 'arquivos', 'config'],
-  tesoureiro: ['painel', 'cultos', 'financeiro', 'entradas', 'despesas', 'relatorios', 'eventos', 'igreja', 'historia', 'arquivos', 'config'],
-  secretario: ['painel', 'cultos', 'membros', 'eventos', 'igreja', 'historia', 'arquivos', 'config'],
+  pastor: ['painel', 'cultos', 'financeiro', 'entradas', 'despesas', 'relatorios', 'membros', 'eventos', 'igreja', 'historia', 'patrimonio', 'arquivos', 'config'],
+  tesoureiro: ['painel', 'cultos', 'financeiro', 'entradas', 'despesas', 'relatorios', 'eventos', 'igreja', 'historia', 'patrimonio', 'arquivos', 'config'],
+  secretario: ['painel', 'cultos', 'membros', 'eventos', 'igreja', 'historia', 'patrimonio', 'arquivos', 'config'],
   leitor: ['painel', 'cultos', 'eventos', 'igreja', 'historia', 'arquivos', 'config'],
   pendente: [],
 };
@@ -173,7 +173,7 @@ const diasAte = ds => Math.round((parse(ds) - hoje()) / 86400000);
 
 /* ---------- Armazenamento ---------- */
 const KEY_PREF = 'adExtOrix.prefs.v3';
-const vazio = () => ({ membros: [], entradas: [], despesas: [], eventos: [], cultos: {}, usuarios: [], log: [], historia: [], config: { saldoInicial: 0, meta: 0, ultimoBackup: '', igreja: { ...IGREJA_PADRAO } } });
+const vazio = () => ({ membros: [], entradas: [], despesas: [], eventos: [], cultos: {}, usuarios: [], log: [], historia: [], patrimonio: [], config: { saldoInicial: 0, meta: 0, ultimoBackup: '', igreja: { ...IGREJA_PADRAO } } });
 function normalizar(d) {
   d = d && typeof d === 'object' ? d : {};
   const b = vazio(), out = { ...b, ...d };
@@ -181,7 +181,7 @@ function normalizar(d) {
   out.config.igreja = { ...IGREJA_PADRAO, ...((d.config && d.config.igreja) || {}) };
   if (d.config && d.config.pastor && !out.config.igreja.pastor) out.config.igreja.pastor = d.config.pastor;
   delete out.config.pastor;
-  ['membros', 'entradas', 'despesas', 'eventos', 'usuarios', 'log', 'historia'].forEach(k => { if (!Array.isArray(out[k])) out[k] = []; });
+  ['membros', 'entradas', 'despesas', 'eventos', 'usuarios', 'log', 'historia', 'patrimonio'].forEach(k => { if (!Array.isArray(out[k])) out[k] = []; });
   if (!out.cultos || typeof out.cultos !== 'object') out.cultos = {};
   return out;
 }
@@ -195,12 +195,14 @@ let db = normalizar({});
 const estavel = v => (v && typeof v === 'object' && !Array.isArray(v)
   ? '{' + Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + estavel(v[k])).join(',') + '}'
   : Array.isArray(v) ? '[' + v.map(estavel).join(',') + ']' : JSON.stringify(v ?? null));
-const COLECOES = ['membros', 'entradas', 'despesas', 'eventos', 'cultos', 'log', 'historia'];
+const COLECOES = ['membros', 'entradas', 'despesas', 'eventos', 'cultos', 'log', 'historia', 'patrimonio'];
+// Estas duas moram em documentos da coleção "config", com um prefixo no id
+const PREFIXO = { historia: 'hist_', patrimonio: 'pat_' };
 const carregado = new Set(); // coleções já recebidas do servidor
-let base = { membros: new Map(), entradas: new Map(), despesas: new Map(), eventos: new Map(), cultos: new Map(), log: new Map(), historia: new Map(), config: '' };
+let base = { membros: new Map(), entradas: new Map(), despesas: new Map(), eventos: new Map(), cultos: new Map(), log: new Map(), historia: new Map(), patrimonio: new Map(), config: '' };
 let unsubs = [];
 const itensDe = col => (col === 'cultos' ? Object.entries(db.cultos) : db[col].map(x => [x.id, x]));
-const podeGravar = col => ({ membros: edita('membros'), eventos: edita('eventos'), entradas: edita('financeiro'), despesas: edita('despesas'), cultos: edita('cultos'), log: !!usuario, historia: papel() === 'admin' })[col];
+const podeGravar = col => ({ membros: edita('membros'), eventos: edita('eventos'), entradas: edita('financeiro'), despesas: edita('despesas'), cultos: edita('cultos'), log: !!usuario, historia: papel() === 'admin', patrimonio: papel() === 'admin' })[col];
 function restaurar(col) {
   const objs = [...base[col].entries()].map(([id, s]) => [id, JSON.parse(s)]);
   if (col === 'cultos') db.cultos = Object.fromEntries(objs); else db[col] = objs.map(([, o]) => o);
@@ -231,7 +233,7 @@ async function enviar(ops) {
   for (let i = 0; i < ops.length; i += 400) {
     const lote = writeBatch(fs);
     ops.slice(i, i + 400).forEach(([tipo, col, id, dados]) => {
-      const ref = col === 'historia' ? doc(fs, 'config', 'hist_' + id) : doc(fs, col, id);
+      const ref = PREFIXO[col] ? doc(fs, 'config', PREFIXO[col] + id) : doc(fs, col, id);
       if (tipo === 'set') lote.set(ref, dados); else lote.delete(ref);
     });
     try { await lote.commit(); }
@@ -262,12 +264,14 @@ function iniciarListeners() {
     db.cultos = {}; snap.docs.forEach(d => { db.cultos[d.id] = d.data(); });
     base.cultos = new Map(Object.entries(db.cultos).map(([k, v]) => [k, estavel(v)])); chegou('cultos', snap);
   }, erro('cultos')));
-  // "config" guarda os dados da igreja (geral) e os acontecimentos da história (hist_…)
+  // "config" guarda os dados da igreja (geral), a história (hist_…) e o patrimônio (pat_…)
   unsubs.push(onSnapshot(collection(fs, 'config'), snap => {
     const g = snap.docs.find(d => d.id === 'geral');
     if (g) { db.config = normalizarConfig(g.data()); base.config = estavel(db.config); }
-    db.historia = snap.docs.filter(d => d.id.startsWith('hist_')).map(d => ({ ...d.data(), id: d.id.slice(5) }));
-    base.historia = new Map(db.historia.map(x => [x.id, estavel(x)]));
+    Object.entries(PREFIXO).forEach(([col, p]) => {
+      db[col] = snap.docs.filter(d => d.id.startsWith(p)).map(d => ({ ...d.data(), id: d.id.slice(p.length) }));
+      base[col] = new Map(db[col].map(x => [x.id, estavel(x)]));
+    });
     chegou('config', snap);
     if (!g && carregado.has('config') && papel() === 'admin') salvar();
   }, erro('config')));
@@ -1122,7 +1126,7 @@ function gerarDemo() {
   const pick = arr => arr[ri(0, arr.length - 1)];
   const t = hoje(), agora = new Date();
   const novo = vazio();
-  novo.usuarios = db.usuarios; novo.historia = db.historia; novo.log = db.log; novo.config = db.config;
+  novo.usuarios = db.usuarios; novo.historia = db.historia; novo.patrimonio = db.patrimonio; novo.log = db.log; novo.config = db.config;
   const base = [
     ['Antônio Carlos Ferreira', 'Pastor', 'Senhores'], ['Maria do Socorro Ferreira', 'Pastora', 'Senhoras'],
     ['José Raimundo Lima', 'Presbítero', 'Senhores'], ['Raimunda Nonata Lima', 'Membro', 'Senhoras'],
@@ -1189,7 +1193,7 @@ function dadosPasta() {
   const precisa = ['membros', 'eventos', 'cultos', 'config', ...(pode('financeiro') ? ['entradas', 'despesas'] : [])];
   if (!usuario || !precisa.every(c => carregado.has(c))) return null;
   const copia = { ...db }; delete copia.usuarios; delete copia.log;
-  return { membros: db.membros, entradas: db.entradas, despesas: db.despesas, eventos: db.eventos, cultos: db.cultos, historia: db.historia, igreja: IG(), nomeCulto, pode: { membros: pode('membros'), financeiro: pode('financeiro') }, backup: papel() === 'admin' ? JSON.stringify(copia) : '' };
+  return { membros: db.membros, entradas: db.entradas, despesas: db.despesas, eventos: db.eventos, cultos: db.cultos, historia: db.historia, patrimonio: pode('patrimonio') ? db.patrimonio : null, igreja: IG(), nomeCulto, pode: { membros: pode('membros'), financeiro: pode('financeiro') }, backup: papel() === 'admin' ? JSON.stringify(copia) : '' };
 }
 function reduzirImagem(file, max = 1100) {
   return new Promise((ok, falha) => {
@@ -1268,38 +1272,13 @@ function mostrarPainel(k) {
   $$('[data-painel]', mForm).forEach(p => { p.hidden = p.dataset.painel !== k; });
   $$('[data-aba]', mForm).forEach(b => b.classList.toggle('on', b.dataset.aba === k));
 }
-function vHistoria() {
-  const adm = papel() === 'admin', l = [...db.historia].sort((a, b) => a.data.localeCompare(b.data));
-  return `
-  ${cab('Igreja', adm ? `<button class="btn primary" data-act="novaHistoria">Registrar acontecimento</button>` : '', 'igreja')}
-  ${l.length ? `<ol class="historia">${l.map(h => `<li><time datetime="${h.data}"><b>${h.data.slice(0, 4)}</b>${fmtDM(h.data)}</time><div><h2>${esc(h.titulo)}</h2>${h.foto && /^data:image\//.test(h.foto) ? `<img src="${esc(h.foto)}" alt="">` : ''}<p class="texto">${esc(h.texto)}</p>${adm ? `<button class="lnk no-print" data-act="editarHistoria" data-id="${h.id}">Editar</button>` : ''}</div></li>`).join('')}</ol>`
-    : vazioHtml('book', adm ? 'Conte a história da igreja desde a fundação: construção do templo, pastores, batismos, reformas. Cada acontecimento ganha uma pasta própria no computador.' : 'A história da igreja ainda não foi escrita.')}`;
-}
-function abrirHistoria(id) {
-  if (papel() !== 'admin') return;
-  const h = id ? db.historia.find(x => x.id === id) : { data: iso(hoje()) };
-  if (!h) return;
-  abrirModal({
-    titulo: id ? 'Editar acontecimento' : 'Registrar acontecimento',
-    corpo: `<div class="form-grid">${campo('O que aconteceu', inp('titulo', h.titulo || '', 'text', 'required placeholder="Fundação da igreja em Curuá"'), 'full')}${campo('Data', inp('data', h.data, 'date', 'required'))}${campo('Foto', '<input type="file" accept="image/*" id="hFoto">')}${campo('Conte como foi', txt('texto', h.texto || '', 'rows="7"'), 'full')}<div id="hPrev" class="full">${h.foto ? `<img class="h-prev" src="${esc(h.foto)}" alt="">` : ''}</div><input type="hidden" name="foto" value="${esc(h.foto || '')}"></div>`,
-    rodape: `${id ? '<button type="button" class="btn" data-mact="excluir">Excluir</button>' : ''}<span class="sp"></span><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn primary">Salvar</button>`,
-    acoes: { excluir: () => { if (confirm(`Excluir "${h.titulo}" da história? A pasta no computador continua lá.`)) { db.historia = db.historia.filter(x => x.id !== id); registrar('Excluiu da história', h.titulo); salvar(); fecharModal(); render(); toast('Acontecimento excluído.', 'ok'); } } },
-    aoAbrir: f => $('#hFoto').addEventListener('change', async ev => { const a = ev.target.files[0]; if (!a) return; try { f.foto.value = await reduzirImagem(a); $('#hPrev').innerHTML = `<img class="h-prev" src="${f.foto.value}" alt="">`; } catch (e) { toast('Esta imagem não abriu. Use uma foto JPG ou PNG.', 'err'); } }),
-    aoSalvar: f => {
-      const reg = { id: id || uid(), data: f.data, titulo: f.titulo.trim(), texto: f.texto.trim(), foto: f.foto || '' };
-      if (!reg.titulo) { toast('Escreva o que aconteceu.', 'warn'); return false; }
-      if (id) db.historia[db.historia.findIndex(x => x.id === id)] = reg; else db.historia.push(reg);
-      registrar(id ? 'Editou a história' : 'Registrou na história', reg.titulo); salvar(); toast('Acontecimento salvo.', 'ok'); render();
-    },
-  });
-}
 
 /* =====================================================================
    ARQUIVOS: a pasta AD Oriximiná neste aparelho
    ===================================================================== */
 function vArquivos() {
   const s = Pasta.estado, acao = { escolher: ['pastaEscolher', 'Escolher onde guardar'], reconectar: ['pastaReconectar', 'Liberar a pasta'] }[s.fase];
-  const desc = [['Membros', pode('membros') ? 'Uma pasta para cada membro, com ficha, foto e documentos' : 'Fica vazia no seu perfil de acesso'], ['História da igreja', 'Relatos e fotos de cada acontecimento'], ['Financeiro', pode('financeiro') ? 'Entradas, despesas e resumo, separados por mês' : 'Fica vazia no seu perfil de acesso'], ['Cultos', 'Presença e pregadores, separados por mês'], ['Eventos', 'Lista dos eventos'], ['Backup', papel() === 'admin' ? 'Cópia de segurança de tudo, uma por dia da semana' : 'Só no computador do administrador']];
+  const desc = [['Membros', pode('membros') ? 'Uma pasta para cada membro, com ficha, foto e documentos' : 'Fica vazia no seu perfil de acesso'], ['História da igreja', 'A biografia da igreja e uma pasta para cada pastorado'], ['Patrimônio', pode('patrimonio') ? 'Lista dos utensílios e objetos, com fotos' : 'Fica vazia no seu perfil de acesso'], ['Financeiro', pode('financeiro') ? 'Entradas, despesas e resumo, separados por mês' : 'Fica vazia no seu perfil de acesso'], ['Cultos', 'Presença e pregadores, separados por mês'], ['Eventos', 'Lista dos eventos'], ['Backup', papel() === 'admin' ? 'Cópia de segurança de tudo, uma por dia da semana' : 'Só no computador do administrador']];
   const situacao = {
     pronto: `<p>Tudo que é cadastrado no sistema fica guardado também neste ${s.tipo === 'celular' ? 'celular' : 'computador'}, em:</p><p class="local">${esc(s.local)}</p><p class="muted">${s.gravando ? 'Atualizando agora…' : s.ultima ? `Atualizada ${new Date(s.ultima).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}.` : 'A primeira atualização começa em instantes.'} Ela se atualiza sozinha enquanto o sistema está aberto.</p>`,
     escolher: `<p>Escolha um lugar, como Documentos. O sistema cria ali a pasta ${Pasta.NOME_RAIZ} e passa a guardar tudo dentro dela.</p>`,
@@ -1331,6 +1310,162 @@ async function preencherArquivos(id) {
       preencherArquivos(id);
     });
   } catch (e) { alvo.innerHTML = `<p class="muted">A pasta não abriu: ${esc(e.message)}</p>`; }
+}
+
+/* =====================================================================
+   HISTÓRIA: uma biografia única da igreja
+   ===================================================================== */
+const fotoOk = f => (f && /^data:image\//.test(f) ? f : '');
+const pastores = () => db.historia.filter(h => h.tipo === 'pastor').sort((a, b) => String(a.inicio).localeCompare(String(b.inicio)));
+const periodo = p => (p.inicio && p.fim ? `De ${p.inicio} a ${p.fim}` : p.inicio ? `Desde ${p.inicio}` : p.fim ? `Até ${p.fim}` : 'Período não informado');
+function vHistoria() {
+  const adm = papel() === 'admin', g = IG(), o = db.historia.find(h => h.tipo === 'origem'), ps = pastores();
+  const fatos = db.historia.filter(h => h.tipo !== 'origem' && h.tipo !== 'pastor').sort((a, b) => a.data.localeCompare(b.data));
+  const editar = (h, acao) => (adm ? `<button class="lnk no-print" data-act="${acao}" data-id="${h.id}">Editar</button>` : '');
+  const nomes = p => [p.nome && `Pastor ${esc(p.nome)}`, p.pastora && `Pastora ${esc(p.pastora)}`].filter(Boolean).join(' e ');
+  return `
+  ${cab('Igreja', o || ps.length || fatos.length ? '<button class="btn" data-act="imprimir">Imprimir</button>' : '', 'igreja')}
+  <article class="bio">
+    <section><h2>Como tudo começou</h2>
+      ${o ? `${fotoOk(o.foto) ? `<img src="${esc(o.foto)}" alt="">` : ''}<p class="texto">${esc(o.texto)}</p>${editar(o, 'editarOrigem')}`
+      : `<p class="muted">${adm ? `Conte quem começou o trabalho em ${esc(g.cidade)}, onde eram os primeiros cultos e como o templo foi construído.` : 'Esta parte ainda não foi escrita.'}</p>${adm ? '<button class="btn primary" data-act="editarOrigem">Escrever a história</button>' : ''}`}
+    </section>
+    <section><h2>Pastores e pastoras</h2>
+      ${ps.length ? `<ol class="pastores">${ps.map((p, i) => `<li>${fotoOk(p.foto) ? `<img src="${esc(p.foto)}" alt="">` : avatar(p.nome || p.pastora, 'xl')}<div><h3>${nomes(p)}</h3><p class="muted">${i === 0 ? 'Primeiro pastorado. ' : ''}${esc(periodo(p))}</p>${p.texto ? `<p class="texto">${esc(p.texto)}</p>` : ''}${editar(p, 'editarPastor')}</div></li>`).join('')}</ol>` : `<p class="muted">${adm ? 'Comece pelo primeiro pastor e pela primeira pastora, e siga com os que vieram depois.' : 'Ainda não há pastores registrados.'}</p>`}
+      ${adm ? `<button class="btn ${o && !ps.length ? 'primary' : ''} no-print" data-act="editarPastor">${ps.length ? 'Registrar outro pastor' : 'Registrar o primeiro pastor'}</button>` : ''}
+    </section>
+    ${fatos.length || (adm && o) ? `<section><h2>Momentos marcantes</h2>
+      ${fatos.length ? `<ol class="historia">${fatos.map(h => `<li><time datetime="${h.data}"><b>${h.data.slice(0, 4)}</b>${fmtDM(h.data)}</time><div><h3>${esc(h.titulo)}</h3>${fotoOk(h.foto) ? `<img src="${esc(h.foto)}" alt="">` : ''}<p class="texto">${esc(h.texto)}</p>${editar(h, 'editarHistoria')}</div></li>`).join('')}</ol>` : '<p class="muted">Batismos, reformas, congressos e outras datas que merecem ser lembradas.</p>'}
+      ${adm ? '<button class="btn no-print" data-act="novaHistoria">Registrar momento</button>' : ''}</section>` : ''}
+  </article>`;
+}
+function campoFoto(foto) {
+  return `<div class="full"><span class="fl">Foto</span><div class="toolbar"><label class="btn sm">Escolher foto<input type="file" accept="image/*" id="hFoto" hidden></label><button type="button" class="btn sm" id="hTira">Remover foto</button></div><div id="hPrev">${fotoOk(foto) ? `<img class="h-prev" src="${esc(foto)}" alt="">` : ''}</div><input type="hidden" name="foto" value="${esc(foto || '')}"></div>`;
+}
+function ligarFoto(f, max) {
+  $('#hFoto').addEventListener('change', async ev => {
+    const a = ev.target.files[0]; if (!a) return;
+    try { f.foto.value = await reduzirImagem(a, max); $('#hPrev').innerHTML = `<img class="h-prev" src="${f.foto.value}" alt="">`; } catch (e) { toast('Esta imagem não abriu. Use uma foto JPG ou PNG.', 'err'); }
+  });
+  $('#hTira').addEventListener('click', () => { f.foto.value = ''; $('#hPrev').innerHTML = ''; });
+}
+function guardarHistoria(reg, novo, msg) {
+  if (novo) db.historia.push(reg); else db.historia[db.historia.findIndex(x => x.id === reg.id)] = reg;
+  registrar('Atualizou a história da igreja', reg.nome || reg.titulo || 'Como tudo começou'); salvar(); toast(msg, 'ok'); render();
+}
+const rodapeExcluir = id => `${id ? '<button type="button" class="btn danger" data-mact="excluir">Excluir</button>' : ''}<span class="sp"></span><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn primary">Salvar</button>`;
+function excluirDe(lista, id, nome) {
+  if (!confirm(`Excluir ${nome}? Os arquivos na pasta do computador continuam lá.`)) return;
+  db[lista] = db[lista].filter(x => x.id !== id); registrar('Excluiu', nome); salvar(); fecharModal(); render(); toast('Excluído.', 'ok');
+}
+function abrirOrigem() {
+  if (papel() !== 'admin') return;
+  const o = db.historia.find(h => h.tipo === 'origem') || {};
+  abrirModal({
+    titulo: 'Como tudo começou', largo: true,
+    corpo: `<div class="form-grid">${campo('A história', txt('texto', o.texto || '', 'rows="14" required placeholder="A igreja começou em 2012, com cultos na casa de…"'), 'full')}${campoFoto(o.foto)}</div>`,
+    aoAbrir: f => ligarFoto(f),
+    // id fixo: existe uma única história de origem
+    aoSalvar: f => { const novo = !o.id; guardarHistoria({ id: o.id || 'origem', tipo: 'origem', texto: f.texto.trim(), foto: f.foto || '' }, novo, 'História salva.'); },
+  });
+}
+function abrirPastor(id) {
+  if (papel() !== 'admin') return;
+  const p = id ? db.historia.find(x => x.id === id) : {};
+  if (!p) return;
+  abrirModal({
+    titulo: id ? 'Editar pastorado' : 'Registrar pastorado', largo: true,
+    corpo: `<div class="form-grid">
+      ${campo('Pastor', inp('nome', p.nome || '', 'text', 'list="lstMembros"'))}
+      ${campo('Pastora', inp('pastora', p.pastora || '', 'text', 'list="lstMembros"'))}
+      ${campo('Começou em (ano)', inp('inicio', p.inicio || '', 'number', 'min="1900" max="2100" placeholder="2012"'))}
+      ${campo('Terminou em (ano)', inp('fim', p.fim || '', 'number', 'min="1900" max="2100"') + '<span class="hint">Deixe vazio se ainda está na igreja.</span>')}
+      ${campo('Biografia', txt('texto', p.texto || '', 'rows="8" placeholder="De onde veio, o que fez pela igreja, para onde foi"'), 'full')}
+      ${campoFoto(p.foto)}</div>
+      <datalist id="lstMembros">${db.membros.map(x => `<option value="${esc(x.nome)}">`).join('')}</datalist>`,
+    rodape: rodapeExcluir(id),
+    acoes: { excluir: () => excluirDe('historia', id, p.nome || p.pastora) },
+    aoAbrir: f => ligarFoto(f, 700),
+    aoSalvar: f => {
+      const reg = { id: id || uid(), tipo: 'pastor', nome: f.nome.trim(), pastora: f.pastora.trim(), inicio: f.inicio, fim: f.fim, texto: f.texto.trim(), foto: f.foto || '' };
+      if (!reg.nome && !reg.pastora) { toast('Escreva o nome do pastor ou da pastora.', 'warn'); return false; }
+      if (reg.inicio && reg.fim && Number(reg.fim) < Number(reg.inicio)) { toast('O ano em que terminou vem antes do ano em que começou.', 'warn'); return false; }
+      guardarHistoria(reg, !id, 'Pastorado salvo.');
+    },
+  });
+}
+function abrirHistoria(id) {
+  if (papel() !== 'admin') return;
+  const h = id ? db.historia.find(x => x.id === id) : { data: iso(hoje()) };
+  if (!h) return;
+  abrirModal({
+    titulo: id ? 'Editar momento' : 'Registrar momento',
+    corpo: `<div class="form-grid">${campo('O que aconteceu', inp('titulo', h.titulo || '', 'text', 'required placeholder="Primeiro batismo nas águas"'), 'full')}${campo('Data', inp('data', h.data, 'date', 'required'))}${campo('Conte como foi', txt('texto', h.texto || '', 'rows="6"'), 'full')}${campoFoto(h.foto)}</div>`,
+    rodape: rodapeExcluir(id),
+    acoes: { excluir: () => excluirDe('historia', id, h.titulo) },
+    aoAbrir: f => ligarFoto(f),
+    aoSalvar: f => { if (!f.titulo.trim()) { toast('Escreva o que aconteceu.', 'warn'); return false; } guardarHistoria({ id: id || uid(), tipo: 'fato', data: f.data, titulo: f.titulo.trim(), texto: f.texto.trim(), foto: f.foto || '' }, !id, 'Momento salvo.'); },
+  });
+}
+
+/* =====================================================================
+   PATRIMÔNIO: utensílios e objetos da igreja
+   ===================================================================== */
+const CAT_PATRIMONIO = ['Som e instrumentos', 'Móveis', 'Santa Ceia', 'Cozinha', 'Eletrônicos e ventiladores', 'Limpeza', 'Bíblias e livros', 'Ferramentas', 'Decoração', 'Veículos', 'Outros'];
+const ESTADOS_ITEM = ['Novo', 'Bom', 'Usado', 'Precisa de conserto', 'Fora de uso'];
+const numItem = n => String(n || 0).padStart(3, '0');
+const filtrarPatrimonio = () => {
+  const q = norm(ui.f.pbusca);
+  return db.patrimonio.filter(p => (!ui.f.pcat || p.categoria === ui.f.pcat) && (!ui.f.pest || p.estado === ui.f.pest) && (!q || norm(`${p.nome} ${p.local} ${numItem(p.numero)} ${p.obs}`).includes(q))).sort((a, b) => a.nome.localeCompare(b.nome));
+};
+function vPatrimonio() {
+  const adm = papel() === 'admin';
+  return `
+  ${cab('Igreja', `${db.patrimonio.length ? '<button class="btn" data-act="imprimirPatrimonio">Imprimir lista</button>' : ''}${adm ? '<button class="btn primary" data-act="editarItem">Registrar objeto</button>' : ''}`, 'igreja')}
+  ${db.patrimonio.length ? `<div class="toolbar no-print"><input type="search" class="cresce" placeholder="Buscar por nome, número ou lugar" value="${esc(ui.f.pbusca)}" data-filter="pbusca" aria-label="Buscar objeto">${sel('fpc', [['', 'Todas as categorias'], ...CAT_PATRIMONIO], ui.f.pcat, 'data-filter="pcat" aria-label="Categoria"')}${sel('fpe', [['', 'Qualquer estado'], ...ESTADOS_ITEM], ui.f.pest, 'data-filter="pest" aria-label="Estado"')}</div>` : ''}
+  <div id="part">${tabPatrimonio()}</div>`;
+}
+function tabPatrimonio() {
+  const l = filtrarPatrimonio(), adm = papel() === 'admin';
+  if (!l.length) return vazioHtml('gift', db.patrimonio.length ? 'Nenhum objeto com esse filtro.' : adm ? 'Registre tudo que é da igreja: cadeiras, caixas de som, instrumentos, panelas, bandejas da Ceia. Cada objeto recebe um número para você etiquetar.' : 'Nenhum objeto registrado ainda.');
+  const valor = l.reduce((s, p) => s + (Number(p.valor) || 0) * (Number(p.quantidade) || 1), 0), n = l.reduce((s, p) => s + (Number(p.quantidade) || 1), 0);
+  return `<div class="table-wrap"><table>
+    <thead><tr><th>Objeto</th><th class="num">Quant.</th><th class="opc">Categoria</th><th class="opc">Onde fica</th><th>Estado</th></tr></thead>
+    <tbody>${l.map(p => `<tr class="clic" data-act="editarItem" data-id="${p.id}"><td><span class="who-cell">${fotoOk(p.foto) ? `<img class="mini-foto" src="${esc(p.foto)}" alt="">` : '<span class="mini-foto"></span>'}<span><b>${esc(p.nome)}</b><small>Nº ${numItem(p.numero)}</small></span></span></td><td class="num">${esc(p.quantidade || 1)}</td><td class="opc">${esc(p.categoria)}</td><td class="opc">${esc(p.local || '')}</td><td class="${p.estado === 'Precisa de conserto' ? 'falta' : ''}">${esc(p.estado)}</td></tr>`).join('')}</tbody></table></div>
+    <p class="muted conta">${n === 1 ? '1 objeto' : `${n} objetos`}${valor ? `, valor estimado de ${brl(valor)}` : ''}</p>`;
+}
+function abrirItem(id) {
+  const p = id ? db.patrimonio.find(x => x.id === id) : { quantidade: 1, estado: 'Bom', categoria: CAT_PATRIMONIO[0], origem: 'Comprado' }, ro = papel() !== 'admin';
+  if (!p || (ro && !id)) return;
+  abrirModal({
+    titulo: id ? `${esc(p.nome)}, nº ${numItem(p.numero)}` : 'Registrar objeto',
+    corpo: `<fieldset class="fs" ${ro ? 'disabled' : ''}><div class="form-grid">
+      ${campo('O que é', inp('nome', p.nome || '', 'text', 'required placeholder="Caixa de som JBL"'), 'full')}
+      ${campo('Categoria', sel('categoria', CAT_PATRIMONIO, p.categoria))}
+      ${campo('Quantidade', inp('quantidade', p.quantidade || 1, 'number', 'required min="1" step="1"'))}
+      ${campo('Onde fica', inp('local', p.local || '', 'text', 'placeholder="Púlpito, cozinha, depósito"'))}
+      ${campo('Estado', sel('estado', ESTADOS_ITEM, p.estado))}
+      ${campo('Como chegou', sel('origem', ['Comprado', 'Doado', 'Emprestado', 'Não sei'], p.origem))}
+      ${campo('Quando chegou', inp('data', p.data || '', 'date'))}
+      ${campo('Valor de cada um (R$)', inp('valor', p.valor || '', 'number', 'min="0" step="0.01"') + '<span class="hint">Pode ser um valor aproximado.</span>')}
+      ${campo('Quem doou ou vendeu', inp('quem', p.quem || ''))}
+      ${campo('Observações', txt('obs', p.obs || '', 'placeholder="Número de série, defeito, quem está com a chave"'), 'full')}
+      ${ro ? (fotoOk(p.foto) ? `<img class="h-prev full" src="${esc(p.foto)}" alt="">` : '') : campoFoto(p.foto)}</div></fieldset>`,
+    rodape: ro ? '<button type="button" class="btn" data-close>Fechar</button>' : rodapeExcluir(id),
+    acoes: { excluir: () => excluirDe('patrimonio', id, p.nome) },
+    aoAbrir: f => { if (!ro) ligarFoto(f, 700); },
+    aoSalvar: f => {
+      const reg = { id: id || uid(), numero: p.numero || Math.max(0, ...db.patrimonio.map(x => Number(x.numero) || 0)) + 1, nome: f.nome.trim(), categoria: f.categoria, quantidade: Math.max(1, Math.round(Number(f.quantidade)) || 1), local: f.local.trim(), estado: f.estado, origem: f.origem, data: f.data, valor: Number(f.valor) || 0, quem: f.quem.trim(), obs: f.obs.trim(), foto: f.foto || '' };
+      if (!reg.nome) { toast('Escreva o que é o objeto.', 'warn'); return false; }
+      if (id) db.patrimonio[db.patrimonio.findIndex(x => x.id === id)] = reg; else db.patrimonio.push(reg);
+      registrar(id ? 'Editou objeto' : 'Registrou objeto', `${reg.nome} (nº ${numItem(reg.numero)})`); salvar();
+      toast(id ? 'Objeto salvo.' : `Objeto registrado com o nº ${numItem(reg.numero)}.`, 'ok'); render();
+    },
+  });
+}
+function imprimirPatrimonio() {
+  const g = IG(), l = filtrarPatrimonio();
+  imprimirHtml(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Patrimônio</title><style>body{font:14px "Segoe UI",Arial,sans-serif;margin:28px}h1{font-size:20px;margin:0}table{width:100%;border-collapse:collapse;margin-top:18px}th,td{text-align:left;padding:7px 6px;border-bottom:1px solid #ccc}</style></head><body><h1>Patrimônio da igreja</h1><p>${esc(g.nome)}, ${esc(g.extensao)}. ${new Date().toLocaleDateString('pt-BR')}.</p><table><tr><th>Nº</th><th>Objeto</th><th>Quant.</th><th>Categoria</th><th>Onde fica</th><th>Estado</th></tr>${l.map(p => `<tr><td>${numItem(p.numero)}</td><td>${esc(p.nome)}</td><td>${esc(p.quantidade)}</td><td>${esc(p.categoria)}</td><td>${esc(p.local)}</td><td>${esc(p.estado)}</td></tr>`).join('')}</table></body></html>`);
 }
 
 const ACT = {
@@ -1369,6 +1504,10 @@ const ACT = {
   cfgAba: d => { ui.cfgAba = d.v; render(); },
   novaHistoria: () => abrirHistoria(null),
   editarHistoria: d => abrirHistoria(d.id),
+  editarOrigem: () => abrirOrigem(),
+  editarPastor: d => abrirPastor(d.id),
+  editarItem: d => abrirItem(d.id),
+  imprimirPatrimonio: () => imprimirPatrimonio(),
   pastaEscolher: async () => { try { if (await Pasta.escolher()) { await Pasta.atualizar(dadosPasta(), true); toast('Pasta AD Oriximiná pronta.', 'ok'); render(); } } catch (e) { toast('O sistema não conseguiu usar esse lugar. Escolha outro, como Documentos.', 'err'); } },
   pastaReconectar: async () => { try { if (await Pasta.reconectar()) { await Pasta.atualizar(dadosPasta()); render(); } } catch (e) { toast('A pasta não foi encontrada. Escolha de novo onde guardar.', 'err'); await Pasta.escolher().catch(() => {}); render(); } },
   pastaAtualizar: async () => { await Pasta.atualizar(dadosPasta(), true); toast(Pasta.estado.falhas.length ? 'Alguns arquivos não foram atualizados.' : 'Pasta atualizada.', Pasta.estado.falhas.length ? 'warn' : 'ok'); render(); },
@@ -1391,7 +1530,7 @@ const ACT = {
   apagarTudo: () => {
     if (papel() !== 'admin') return;
     if (confirm('Apagar membros, lançamentos, despesas, eventos e registros de culto deste navegador? Os usuários e configurações são mantidos.\n\nEsta ação não pode ser desfeita. Baixe um backup antes.')) {
-      db = { ...vazio(), usuarios: db.usuarios, log: db.log, historia: db.historia, config: db.config }; registrar('Apagou todos os dados'); salvar(); render(); toast('Dados apagados.', 'ok');
+      db = { ...vazio(), usuarios: db.usuarios, log: db.log, historia: db.historia, patrimonio: db.patrimonio, config: db.config }; registrar('Apagou todos os dados'); salvar(); render(); toast('Dados apagados.', 'ok');
     }
   },
   exportar: () => {
@@ -1509,14 +1648,14 @@ const NAV = [
   ['cultos', 'calendar', 'Agenda', ['cultos', 'eventos']],
   ['membros', 'users', 'Membros', ['membros', 'membro']],
   ['financeiro', 'wallet', 'Financeiro', ['financeiro', 'entradas', 'despesas', 'relatorios']],
-  ['igreja', 'church', 'Igreja', ['igreja', 'historia']],
+  ['igreja', 'church', 'Igreja', ['igreja', 'historia', 'patrimonio']],
   ['arquivos', 'folder', 'Arquivos', ['arquivos']],
   ['admin', 'shield', 'Administração', ['admin']],
 ];
 const ABAS = {
   agenda: [['cultos', 'Cultos'], ['eventos', 'Eventos']],
   financeiro: [['financeiro', 'Resumo'], ['entradas', 'Entradas'], ['despesas', 'Despesas'], ['relatorios', 'Relatório']],
-  igreja: [['igreja', 'Informações'], ['historia', 'História']],
+  igreja: [['igreja', 'Informações'], ['historia', 'História'], ['patrimonio', 'Patrimônio']],
 };
 const ROTAS = {
   painel:     { t: 'Início', v: vPainel },
@@ -1530,6 +1669,7 @@ const ROTAS = {
   relatorios: { t: 'Relatório', v: vRelatorios },
   igreja:     { t: 'Igreja', v: vIgreja },
   historia:   { t: 'História da igreja', v: vHistoria },
+  patrimonio: { t: 'Patrimônio', v: vPatrimonio, part: tabPatrimonio },
   arquivos:   { t: 'Arquivos', v: vArquivos },
   config:     { t: 'Configurações', v: vConfig },
   admin:      { t: 'Administração', v: vAdmin, part: () => (ui.adminTab === 'log' ? admLogTabela() : '') },
@@ -1573,7 +1713,10 @@ function importar(ev) {
       const d = JSON.parse(reader.result);
       if (!d || !Array.isArray(d.membros) || !Array.isArray(d.entradas)) throw new Error('formato');
       if (!confirm('Restaurar este backup? Os dados atuais serão substituídos. As contas de usuário atuais são mantidas.')) return;
-      const usuarios = db.usuarios; db = normalizar(d); db.usuarios = usuarios;
+      const { usuarios, historia, patrimonio } = db; db = normalizar(d); db.usuarios = usuarios;
+      // Backups antigos não têm história nem patrimônio: mantém os atuais
+      if (!Array.isArray(d.historia)) db.historia = historia;
+      if (!Array.isArray(d.patrimonio)) db.patrimonio = patrimonio;
       registrar('Restaurou backup', file.name); salvar(); render(); toast('Backup restaurado.', 'ok');
     } catch (e) { toast('Arquivo de backup inválido.', 'err'); }
   };
@@ -1631,7 +1774,7 @@ async function entrarComo(user) {
   if (!PAPEIS[usuario.papel] || usuario.papel === 'pendente' || usuario.ativo === false) { pararListeners(); telaPendente(); return; }
   updateDoc(ref, { ultimoAcesso: agora }).catch(() => {});
   db = normalizar({});
-  base = { membros: new Map(), entradas: new Map(), despesas: new Map(), eventos: new Map(), cultos: new Map(), log: new Map(), historia: new Map(), config: '' };
+  base = { membros: new Map(), entradas: new Map(), despesas: new Map(), eventos: new Map(), cultos: new Map(), log: new Map(), historia: new Map(), patrimonio: new Map(), config: '' };
   const ultimo = snap.data().ultimoAcesso;
   iniciarListeners();
   if (!ultimo || Date.now() - new Date(ultimo) > 3600000) { registrar('Entrou no sistema'); salvar(); }

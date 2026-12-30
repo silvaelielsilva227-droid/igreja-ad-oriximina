@@ -5,6 +5,7 @@
   CreateDirectory "$DOCUMENTS\AD Oriximiná"
   CreateDirectory "$DOCUMENTS\AD Oriximiná\Membros"
   CreateDirectory "$DOCUMENTS\AD Oriximiná\História da igreja"
+  CreateDirectory "$DOCUMENTS\AD Oriximiná\Patrimônio"
   CreateDirectory "$DOCUMENTS\AD Oriximiná\Financeiro"
   CreateDirectory "$DOCUMENTS\AD Oriximiná\Cultos"
   CreateDirectory "$DOCUMENTS\AD Oriximiná\Eventos"

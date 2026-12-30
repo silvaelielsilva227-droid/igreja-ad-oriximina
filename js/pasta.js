@@ -151,17 +151,29 @@ function montar(d) {
     add(['Membros', 'Lista de membros.csv'], csv([['Nome', 'Cargo', 'Departamento', 'Telefone', 'Nascimento', 'Batismo', 'Situação'], ...[...d.membros].sort((a, b) => a.nome.localeCompare(b.nome)).map(m => [m.nome, m.cargo, m.departamento, m.telefone, dataBR(m.nascimento), dataBR(m.batismo), m.ativo !== false ? 'Ativo' : 'Inativo'])]));
   }
   // História da igreja
-  ['Financeiro', 'Cultos', 'Eventos', 'Backup'].forEach(x => pastas.push([x]));
-  const hist = [...d.historia].sort((a, b) => a.data.localeCompare(b.data));
-  pastas.push(['História da igreja']);
-  hist.forEach(h => {
-    const nome = pastaDe('historia', h.id, nomeSeguro(`${h.data} ${h.titulo}`)), base = ['História da igreja', nome], f = bytes(h.foto);
-    pastas.push({ tipo: 'historia', id: h.id, nome, raiz: 'História da igreja' });
-    add([...base, 'Relato.html'], pagina(h.titulo, `<h1>${e(h.titulo)}</h1><p class="sub">${dataBR(h.data)}</p>${f ? `<img src="Foto.${f.ext}" alt="">` : ''}<p>${e(h.texto)}</p>`));
-    if (f) add([...base, `Foto.${f.ext}`], f.u);
-  });
-  const g = d.igreja;
-  add(['História da igreja', 'História da igreja.html'], pagina('História da igreja', `<h1>${e(g.nome)}</h1><p class="sub">${e(g.extensao)}, desde ${e(g.desde)}</p>${hist.map(h => `<h2>${dataBR(h.data)}: ${e(h.titulo)}</h2><p>${e(h.texto)}</p>`).join('') || '<p>Nenhum acontecimento registrado ainda.</p>'}`));
+  ['Patrimônio', 'Financeiro', 'Cultos', 'Eventos', 'Backup'].forEach(x => pastas.push([x]));
+  const origem = d.historia.find(h => h.tipo === 'origem'), past = d.historia.filter(h => h.tipo === 'pastor').sort((a, b) => String(a.inicio).localeCompare(String(b.inicio)));
+  const fatos = d.historia.filter(h => h.tipo !== 'origem' && h.tipo !== 'pastor').sort((a, b) => a.data.localeCompare(b.data));
+  const nomesP = x => [x.nome && 'Pastor ' + x.nome, x.pastora && 'Pastora ' + x.pastora].filter(Boolean).join(' e ');
+  const tempo = x => (x.inicio && x.fim ? `De ${x.inicio} a ${x.fim}` : x.inicio ? `Desde ${x.inicio}` : x.fim ? `Até ${x.fim}` : '');
+  const g = d.igreja, RH = 'História da igreja';
+  pastas.push([RH]);
+  const guardarH = (h, desejado, arquivo, html) => {
+    const nome = pastaDe('historia', h.id, nomeSeguro(desejado)), f = bytes(h.foto);
+    pastas.push({ tipo: 'historia', id: h.id, nome, raiz: RH });
+    add([RH, nome, arquivo], html(f ? `<img src="Foto.${f.ext}" alt="">` : ''));
+    if (f) add([RH, nome, `Foto.${f.ext}`], f.u);
+  };
+  past.forEach(x => guardarH(x, nomesP(x), 'Biografia.html', foto => pagina(nomesP(x), `<h1>${e(nomesP(x))}</h1><p class="sub">${e(tempo(x))}</p>${foto}<p>${e(x.texto)}</p>`)));
+  fatos.forEach(h => guardarH(h, `${h.data} ${h.titulo}`, 'Relato.html', foto => pagina(h.titulo, `<h1>${e(h.titulo)}</h1><p class="sub">${dataBR(h.data)}</p>${foto}<p>${e(h.texto)}</p>`)));
+  const fo = origem && bytes(origem.foto); if (fo) add([RH, `Como tudo começou.${fo.ext}`], fo.u);
+  add([RH, 'História da igreja.html'], pagina('História da igreja', `<h1>${e(g.nome)}</h1><p class="sub">${e(g.extensao)}, desde ${e(g.desde)}</p><h2>Como tudo começou</h2>${fo ? `<img src="Como tudo começou.${fo.ext}" alt="">` : ''}<p>${origem ? e(origem.texto) : 'Ainda não foi escrito.'}</p>${past.length ? '<h2>Pastores e pastoras</h2>' + past.map(x => `<h3>${e(nomesP(x))}</h3><p class="sub">${e(tempo(x))}</p><p>${e(x.texto)}</p>`).join('') : ''}${fatos.length ? '<h2>Momentos marcantes</h2>' + fatos.map(h => `<h3>${dataBR(h.data)}: ${e(h.titulo)}</h3><p>${e(h.texto)}</p>`).join('') : ''}`));
+  // Patrimônio
+  if (d.patrimonio) {
+    const n3 = n => String(n || 0).padStart(3, '0'), it = [...d.patrimonio].sort((a, b) => a.numero - b.numero);
+    add(['Patrimônio', 'Lista de patrimônio.csv'], csv([['Número', 'Objeto', 'Quantidade', 'Categoria', 'Onde fica', 'Estado', 'Como chegou', 'De quem', 'Data', 'Valor de cada um', 'Observações'], ...it.map(x => [n3(x.numero), x.nome, x.quantidade, x.categoria, x.local, x.estado, x.origem, x.quem, dataBR(x.data), x.valor ? dinheiro(x.valor) : '', x.obs])]));
+    it.forEach(x => { const f = bytes(x.foto); if (f) add(['Patrimônio', 'Fotos', `${n3(x.numero)} ${nomeSeguro(x.nome)}.${f.ext}`], f.u); });
+  }
   add(['Dados da igreja.html'], pagina(g.nome, `<h1>${e(g.nome)}</h1><p class="sub">${e(g.extensao)}</p>${linhas([['Fundação', g.desde], ['Endereço', `${g.endereco}, ${g.bairro}, ${g.cidade}, ${g.uf}, ${g.cep}`], ['Telefone', g.telefone], ['E-mail', g.email], ['Pastor', g.pastor], ['Pastora', g.pastora]])}`));
   // Cultos e eventos
   Object.keys(d.cultos).forEach(k => { (porMes[mes(k)] = porMes[mes(k)] || []).push(k); });
