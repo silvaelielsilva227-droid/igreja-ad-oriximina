@@ -519,9 +519,11 @@ function vPainel() {
   // Próximo compromisso, com o que já se sabe dele
   const diaP = dias.find(x => x.itens.some(i => i.ate > agora)), prox = diaP && diaP.itens.find(i => i.ate > agora), n = diaP ? diasAte(iso(diaP.d)) : 0;
   const reg = prox && prox.key ? db.cultos[prox.key] || {} : {};
-  const quem = [reg.pregador && `Pregador: ${esc(reg.pregador)}`, reg.dirigente && `Dirigente: ${esc(reg.dirigente)}`, prox && prox.local && esc(prox.local)].filter(Boolean).join('. ');
-  const quando = !prox ? '' : prox.ini <= agora ? `Acontecendo agora${prox.fim ? `, até ${prox.fim}` : ''}` : `${n === 0 ? 'Hoje' : n === 1 ? 'Amanhã' : DIAS[diaP.d.getDay()]}${prox.hora ? ` às ${prox.hora}` : ''}${n === 0 ? `, ${relativo(prox.ini)}` : ''}`;
-  const h = agora.getHours(), ola = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite', v = VERSICULOS[Math.floor(t.getTime() / 86400000) % VERSICULOS.length];
+  const ja = prox && prox.ini <= agora, falta = '<i>A definir</i>';
+  const quando = !prox ? '' : ja ? 'Acontecendo agora' : `${n === 0 ? 'Hoje' : n === 1 ? 'Amanhã' : DIAS[diaP.d.getDay()]}${prox.hora ? ` às ${prox.hora}` : ''}`;
+  const obs = !prox ? '' : [!ja && n === 0 && relativo(prox.ini), prox.fim && `termina às ${prox.fim}`].filter(Boolean).join(', ');
+  const ficha = !prox ? [] : [[`Próximo ${prox.key ? 'culto' : 'evento'}`, esc(prox.nome)], ['Quando', quando, obs], ...(prox.key ? [['Pregador', esc(reg.pregador || '') || falta], ['Dirigente', esc(reg.dirigente || '') || falta]] : [['Local', esc(prox.local || '') || falta]])];
+  const g = IG(), v = VERSICULOS[Math.floor(t.getTime() / 86400000) % VERSICULOS.length];
   const atalhos = [edita('financeiro') && ['novaEntrada', 'Novo recibo', 'receipt'], edita('financeiro') && ['lancarOferta', 'Lançar oferta', 'wallet'], edita('membros') && ['novoMembro', 'Novo membro', 'users'], edita('eventos') && ['novoEvento', 'Novo evento', 'calendar']].filter(Boolean);
   // Números
   const ativos = db.membros.filter(x => x.ativo !== false), novos = ativos.filter(x => String(x.desde || '').startsWith(String(y))).length;
@@ -538,9 +540,9 @@ function vPainel() {
   const pend = pendencias().filter(([, , a]) => !a.includes('abrirCulto'));
   const aniv = ativos.filter(x => x.nascimento && diasProxAniv(x.nascimento) <= 14).sort((a, b) => diasProxAniv(a.nascimento) - diasProxAniv(b.nascimento));
   const evs = db.eventos.filter(e => e.data >= iso(t)).sort((a, b) => a.data.localeCompare(b.data)).slice(0, 4);
-  return `
-  <header class="capa"><div class="capa-t"><p>${DIAS[t.getDay()]}, ${t.getDate()} de ${mes}</p><h1>${ola}, ${esc(String(usuario.nome || '').trim().split(' ')[0])}</h1><p class="capa-v">${v[0]} <span>${v[1]}</span></p></div>
-    ${prox ? `<button class="capa-p" ${prox.alvo}><span>${quando}</span><b>${esc(prox.nome)}</b>${quem ? `<small>${quem}</small>` : ''}</button>` : '<div class="capa-p"><b>Nada marcado nos próximos sete dias</b></div>'}</header>
+  return `<div class="painel">
+  <header class="capa"><div class="capa-t"><p>${DIAS[t.getDay()]}, ${t.getDate()} de ${mes} de ${y}</p><h1>${esc(g.nome)}</h1><p class="capa-s">${[esc(g.extensao), g.cidade && `em ${esc(g.cidade)}`, g.desde && `desde ${esc(g.desde)}`].filter(Boolean).join(', ')}${g.pastor ? `<br>Pastor ${esc(g.pastor.replace(/^pr\.?\s+|^pastor\s+/i, ''))}` : ''}</p><p class="capa-v">${v[0]} <span>${v[1]}</span></p></div>
+    ${prox ? `<button class="capa-p" ${prox.alvo}>${ficha.map(([l, x, o]) => `<span class="cp"><small>${l}</small><b>${x}</b>${o ? `<small>${o}</small>` : ''}</span>`).join('')}</button>` : '<div class="capa-p"><span class="cp"><b>Nada marcado nos próximos sete dias</b></span></div>'}</header>
   ${atalhos.length ? `<nav class="atalhos" aria-label="Atalhos">${atalhos.map(([a, l, i]) => `<button data-act="${a}">${ic(i)}<span>${l}</span></button>`).join('')}</nav>` : ''}
   ${pend.length ? `<section class="quadro avisar"><h2>Para resolver</h2><ul class="pend">${pend.slice(0, 4).map(([x, b, a]) => `<li><span>${esc(x)}</span><button class="btn sm" ${a}>${b}</button></li>`).join('')}</ul></section>` : ''}
   <section><h2>Próximos sete dias</h2><div class="semana7">${dias.map(({ d, itens, fora }, i) => `<div class="s7 ${i === 0 ? 'hoje' : ''} ${itens.length + fora.length ? '' : 'nada'}"><div class="s7-d"><span>${i === 0 ? 'Hoje' : DIAS_C[d.getDay()]}</span><b>${d.getDate()}</b></div><div>${itens.map(x => `<button class="s7-i ${x.ate < agora ? 'foi' : ''}" style="--c:${x.cor}" ${x.alvo}><span>${esc(x.hora)}</span>${esc(x.curto || x.nome)}</button>`).join('')}${fora.map(c => `<button class="s7-i fora" data-act="abrirCulto" data-key="${c.key}"><span>Não vai ter</span><s>${esc(c.curto)}</s></button>`).join('')}</div></div>`).join('')}</div></section>
@@ -554,7 +556,7 @@ function vPainel() {
       <section class="quadro"><h2>Próximos eventos</h2>${evs.length ? `<ul class="pend evs">${evs.map(e => `<li><button class="ev-l" data-act="editarEvento" data-id="${e.id}"><span class="ev-d"><b>${parse(e.data).getDate()}</b>${MESES_C[parse(e.data).getMonth()]}</span><span><b>${esc(e.titulo)}</b><small>${[DIAS[parse(e.data).getDay()], e.inicio && `às ${esc(e.inicio)}`].filter(Boolean).join(' ')}</small></span></button></li>`).join('')}</ul>` : `<p class="muted">Nenhum evento marcado.</p>${edita('eventos') ? '<p><button class="lnk" data-act="novoEvento">Marcar um evento</button></p>' : ''}`}</section>
       <section class="quadro"><h2>Aniversariantes</h2>${aniv.length ? `<ul class="pend">${aniv.slice(0, 6).map(x => { const k = diasProxAniv(x.nascimento), z = linkZap(x.telefone); return `<li><span class="who-cell">${avatar(x.nome, '', x.foto)}<span><b>${esc(x.nome)}</b><small>${k === 0 ? 'É hoje' : k === 1 ? 'Amanhã' : `Dia ${fmtDM(x.nascimento)}`}</small></span></span>${z ? `<a class="btn sm" href="${z}" target="_blank" rel="noopener">WhatsApp</a>` : ''}</li>`; }).join('')}</ul>` : '<p class="muted">Ninguém faz aniversário nos próximos quinze dias.</p>'}</section>
     </div>
-  </div>`;
+  </div></div>`;
 }
 
 /* =====================================================================

@@ -1,14 +1,13 @@
 {
- "versao": "2.1.0",
+ "versao": "2.2.0",
  "novidades": [
-  "O aplicativo avisa quando tem versão nova e atualiza sozinho",
-  "Editar cada parte do relatório da história",
-  "O arrecadador do recibo vem com o nome do tesoureiro"
+  "Tela Início nova, com o próximo culto embaixo da foto da igreja",
+  "O aplicativo se ajusta a qualquer tamanho de tela, do celular ao monitor grande"
  ],
  "arquivos": {
-  "index.html": "e7498ce47f1a6fb5a058747bc5181b7c5bdaeb2ea0bf984be1ba9a8eb906351a",
-  "css/style.css": "bb9c9f05f3fd18d97b4895e510480cab5c34ed8e67b83c49ee8496d0db971bff",
-  "js/app.js": "5581b9ea9f5d559eb18d341a0daddef81fea2a213cfade818037f2f26fb5da2b",
+  "index.html": "c2e919d67af0da74d4d04c0919724ec9b442a4dd09acaf45f9f9367060bc3762",
+  "css/style.css": "2ef88ff36352bed9abd4a1c02ce3da28272e5873b94c3f8bd97a0bba3b392ebb",
+  "js/app.js": "20f3de6e3dadc88190006569c3ce7b118c0fc6875f8c6cf2953e43556c2f329a",
   "js/atualizar.js": "a97ec562c893f447101c47cb5dc718134056949901a517886d876f48e831b2fd",
   "js/firebase/firebase-app.js": "51c7e6d4d04712c107f737df6169490de69dcc3833ebf988e536994b98eff460",
   "js/firebase/firebase-auth.js": "1c1b9ea1bd9ece91a2a4397c7334b1f0f94b65fca84529b7e6f9ba9a60c49b1f",
