@@ -591,3 +591,15 @@ button.capa-p { cursor: pointer; } button.capa-p:hover { background: var(--papel
 /* Atualização */
 .novid { margin: 10px 0 16px; padding-left: 20px; list-style: disc; } .novid li { margin: 5px 0; }
 #atProg { width: 100%; height: 8px; margin-top: 16px; accent-color: var(--azul); }
+
+/* Aniversariantes */
+.aniv .dia { width: 92px; white-space: nowrap; }
+@media (max-width: 640px) { .aniv .dia { width: 58px; } .aniv td, .aniv th { padding-inline: 5px; } }
+.aniv .dia small { color: var(--azul); font-weight: 600; }
+.aniv .mes th { padding-top: 24px; font-size: 16px; font-weight: 600; color: var(--tinta); }
+.aniv .mes th span { margin-left: 8px; font-size: 13px; font-weight: 400; color: var(--tinta-2); }
+.aniv tr.hoje td { background: var(--azul-claro); }
+.sem-data { margin-top: 18px; }
+.sem-data ul { columns: 220px; margin: 8px 0 0; padding-left: 18px; }
+@media (max-width: 340px) { .aniv .av { display: none; } }
+@media (min-width: 641px) { .who-cell small.so-cel { display: none; } }

@@ -1,19 +1,19 @@
 {
- "versao": "2.3.0",
+ "versao": "2.4.0",
  "novidades": [
-  "O administrador geral pode ser transferido para outra conta",
-  "Os avisos aparecem por cima das janelas abertas"
+  "Aba Aniversariantes, com todos por mês, botão do WhatsApp e lista para imprimir",
+  "Aba Crianças, para registrar a apresentação com o nome dos pais e imprimir o certificado"
  ],
  "arquivos": {
   "index.html": "b545e6174b0546f3fdcb40e9685b7c7885b3b70d28919709b0e0dbd0699c7547",
-  "css/style.css": "67888b428cfa2878a5341c7c71a8c2a042ea5b501e59f904c0164a7cfa4448cd",
-  "js/app.js": "7be3cefa77f71bc14c5542e8eb02ae7eecf660ad900e1776b30de29ee1f06b18",
+  "css/style.css": "2c00b79fd712932815245e15497e1323165be9e337e02c4856e0ee9a06dd23fc",
+  "js/app.js": "5b605258f06536762e0609c84ea330e7f65ea2e00b203b1e98d5262b15a26343",
   "js/atualizar.js": "a97ec562c893f447101c47cb5dc718134056949901a517886d876f48e831b2fd",
   "js/firebase/firebase-app.js": "51c7e6d4d04712c107f737df6169490de69dcc3833ebf988e536994b98eff460",
   "js/firebase/firebase-auth.js": "1c1b9ea1bd9ece91a2a4397c7334b1f0f94b65fca84529b7e6f9ba9a60c49b1f",
   "js/firebase/firebase-firestore.js": "0366e74c38a107145013a4ae806c170f9309057ff5405f3cf908adcb0826d9bb",
   "js/firebase-config.js": "918612bfd641e6fcb03e7b1fcd3af1ad31bfc58390e6b68e963f56e2714cdf13",
-  "js/pasta.js": "4fb167d90a7a2f2851cf66b05b91cc535ea2475af86f6be50e718c713715d792",
+  "js/pasta.js": "2cd4e9e5bd6c0a5b97a9c9196bd66ec803d096746287612e1336b2da57d59ec9",
   "img/emblema-azul.png": "aab44ba13d90ceb508ea85d5497ab22fb4e34ce9368832abda68f6c772520058",
   "img/emblema.png": "6267671c31266f41dbdef725c36045262e9d0bd05134b0b1ca4e956862fcb36f",
   "img/icons/apple-touch-icon.png": "858b45403443ff2580c4c44d00df17544ab681ef8f82bc6cdf5c250cb549ff6f",
