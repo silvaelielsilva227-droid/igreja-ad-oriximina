@@ -150,7 +150,7 @@ function montar(d) {
     });
     add(['Membros', 'Lista de membros.csv'], csv([['Nome', 'Cargo', 'Departamento', 'Telefone', 'Nascimento', 'Batismo', 'Situação'], ...[...d.membros].sort((a, b) => a.nome.localeCompare(b.nome)).map(m => [m.nome, m.cargo, m.departamento, m.telefone, dataBR(m.nascimento), dataBR(m.batismo), m.ativo !== false ? 'Ativo' : 'Inativo'])]));
     if (d.aniversariantes) add(['Membros', 'Aniversariantes.csv'], csv([['Dia', 'Nome', 'Nascimento', 'Telefone'], ...[...d.aniversariantes].sort((a, b) => a.nascimento.slice(5).localeCompare(b.nascimento.slice(5)) || a.nome.localeCompare(b.nome)).map(p => [dataBR(p.nascimento).slice(0, 5), p.nome, dataBR(p.nascimento), p.telefone])]));
-    if (d.criancas) add(['Membros', 'Apresentação de crianças.csv'], csv([['Apresentação', 'Criança', 'Nascimento', 'Pai', 'Mãe', 'Pastor', 'Livro', 'Folha', 'Telefone', 'Observações'], ...[...d.criancas].sort((a, b) => a.data.localeCompare(b.data)).map(c => [dataBR(c.data), c.nome, dataBR(c.nascimento), c.pai, c.mae, c.pastor, c.livro, c.folha, c.telefone, c.obs])]));
+    if (d.criancas) add(['Membros', 'Apresentação de crianças.csv'], csv([['Apresentação', 'Criança', 'Nascimento', 'Pai', 'Mãe', 'Pastor', 'Telefone', 'Observações'], ...[...d.criancas].sort((a, b) => a.data.localeCompare(b.data)).map(c => [dataBR(c.data), c.nome, dataBR(c.nascimento), c.pai, c.mae, c.pastor, c.telefone, c.obs])]));
   }
   // História da igreja
   ['Patrimônio', 'Financeiro', 'Cultos', 'Eventos', 'Backup'].forEach(x => pastas.push([x]));

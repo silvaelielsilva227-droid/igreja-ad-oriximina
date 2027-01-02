@@ -14,8 +14,8 @@ import {
   collection, onSnapshot, writeBatch, query, orderBy, limit,
 } from './firebase/firebase-firestore.js';
 import { FIREBASE_CONFIG } from './firebase-config.js';
-import * as Pasta from './pasta.js?v=4.6';
-import * as Atualizar from './atualizar.js?v=4.6';
+import * as Pasta from './pasta.js?v=4.7';
+import * as Atualizar from './atualizar.js?v=4.7';
 
 const fbApp = initializeApp(FIREBASE_CONFIG);
 const auth = getAuth(fbApp);
@@ -201,7 +201,8 @@ const COLECOES = ['membros', 'criancas', 'entradas', 'despesas', 'eventos', 'cul
 // Estas duas moram em documentos da coleção "config", com um prefixo no id
 const PREFIXO = { historia: 'hist_', patrimonio: 'pat_' };
 const carregado = new Set(); // coleções já recebidas do servidor
-let base = { membros: new Map(), criancas: new Map(), entradas: new Map(), despesas: new Map(), eventos: new Map(), cultos: new Map(), log: new Map(), historia: new Map(), patrimonio: new Map(), config: '' };
+const baseVazia = () => ({ ...Object.fromEntries(COLECOES.map(c => [c, new Map()])), config: '' });
+let base = baseVazia();
 let unsubs = [];
 const itensDe = col => (col === 'cultos' ? Object.entries(db.cultos) : db[col].map(x => [x.id, x]));
 const podeGravar = col => ({ membros: edita('membros'), criancas: edita('criancas'), eventos: edita('eventos'), entradas: edita('financeiro'), despesas: edita('despesas'), cultos: edita('cultos'), log: !!usuario, historia: papel() === 'admin', patrimonio: papel() === 'admin' })[col];
@@ -970,7 +971,7 @@ function imprimirAniversarios() {
 /* =====================================================================
    APRESENTAÇÃO DE CRIANÇAS
    Segue os certificados usados nas Assembleias de Deus: criança, nascimento,
-   pai, mãe, pastor e o número do livro e da folha de registro.
+   pai, mãe e pastor.
    ===================================================================== */
 const filhoDe = c => [c.pai, c.mae].filter(Boolean).join(' e ');
 const filtrarCriancas = () => {
@@ -989,16 +990,15 @@ function tabCriancas() {
   const l = filtrarCriancas();
   if (!l.length) return vazioHtml('users', db.criancas.length ? 'Nenhuma criança com esse filtro.' : 'Nenhuma apresentação registrada ainda. Registre o dia, o nome da criança e o nome dos pais. Depois você pode imprimir o certificado.');
   return `<div class="table-wrap"><table>
-    <thead><tr><th>Criança</th><th class="opc">Pai</th><th class="opc">Mãe</th><th>Apresentada em</th><th class="opc">Livro e folha</th></tr></thead>
-    <tbody>${l.map(c => `<tr class="clic" data-act="editarCrianca" data-id="${c.id}"><td><span class="who-cell">${avatar(c.nome)}<span><b>${esc(c.nome)}</b>${c.nascimento ? `<small>Nasceu em ${fmtData(c.nascimento)}</small>` : ''}<small class="so-cel">${esc(filhoDe(c))}</small></span></span></td><td class="opc">${esc(c.pai || '')}</td><td class="opc">${esc(c.mae || '')}</td><td>${fmtData(c.data)}</td><td class="opc">${[c.livro && `Livro ${esc(c.livro)}`, c.folha && `folha ${esc(c.folha)}`].filter(Boolean).join(', ')}</td></tr>`).join('')}</tbody></table></div>
+    <thead><tr><th>Criança</th><th class="opc">Pai</th><th class="opc">Mãe</th><th>Apresentada em</th></tr></thead>
+    <tbody>${l.map(c => `<tr class="clic" data-act="editarCrianca" data-id="${c.id}"><td><span class="who-cell">${avatar(c.nome)}<span><b>${esc(c.nome)}</b>${c.nascimento ? `<small>Nasceu em ${fmtData(c.nascimento)}</small>` : ''}<small class="so-cel">${esc(filhoDe(c))}</small></span></span></td><td class="opc">${esc(c.pai || '')}</td><td class="opc">${esc(c.mae || '')}</td><td>${fmtData(c.data)}</td></tr>`).join('')}</tbody></table></div>
     <p class="muted conta">${l.length === 1 ? '1 criança' : `${l.length} crianças`}</p>`;
 }
 function abrirCrianca(id) {
-  const ultima = [...db.criancas].sort((a, b) => b.data.localeCompare(a.data))[0];
-  const c = id ? db.criancas.find(x => x.id === id) : { data: iso(hoje()), pastor: IG().pastor || '', livro: (ultima && ultima.livro) || '' };
+  const c = id ? db.criancas.find(x => x.id === id) : { data: iso(hoje()), pastor: IG().pastor || '' };
   if (!c || !edita('criancas')) return;
   const nomes = [...new Set(db.membros.map(mb => mb.nome))].sort((a, b) => a.localeCompare(b)).map(n => `<option value="${esc(n)}"></option>`).join('');
-  const ler = f => ({ id: id || uid(), nome: f.nome.trim(), sexo: f.sexo, nascimento: f.nascimento, pai: f.pai.trim(), mae: f.mae.trim(), data: f.data, pastor: f.pastor.trim(), livro: f.livro.trim(), folha: f.folha.trim(), telefone: f.telefone.trim(), obs: f.obs.trim() });
+  const ler = f => ({ ...(id ? c : {}), id: id || uid(), nome: f.nome.trim(), sexo: f.sexo, nascimento: f.nascimento, pai: f.pai.trim(), mae: f.mae.trim(), data: f.data, pastor: f.pastor.trim(), telefone: f.telefone.trim(), obs: f.obs.trim() });
   abrirModal({
     titulo: id ? 'Apresentação de criança' : 'Registrar apresentação',
     corpo: `<div class="form-grid">
@@ -1010,8 +1010,6 @@ function abrirCrianca(id) {
       ${campo('Menino ou menina', sel('sexo', [['', 'Não informado'], 'Menino', 'Menina'], c.sexo || ''))}
       ${campo('Telefone da família', inp('telefone', c.telefone || '', 'tel'))}
       ${campo('Pastor que apresentou', inp('pastor', c.pastor || ''), 'full')}
-      ${campo('Livro de registro nº', inp('livro', c.livro || '', 'text', 'inputmode="numeric"'))}
-      ${campo('Folha nº', inp('folha', c.folha || '', 'text', 'inputmode="numeric"'))}
       ${campo('Observações', txt('obs', c.obs || ''), 'full')}
     </div><datalist id="dlPai">${nomes}</datalist><datalist id="dlMae">${nomes}</datalist>`,
     rodape: `${id ? '<button type="button" class="btn danger" data-mact="excluir">Excluir</button><button type="button" class="btn" data-mact="certificado">Certificado</button>' : ''}<span class="sp"></span><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn primary">Salvar</button>`,
@@ -1036,11 +1034,10 @@ function abrirCrianca(id) {
 }
 function imprimirCriancas() {
   const l = filtrarCriancas(); if (!l.length) { toast('Nenhuma criança para imprimir.', 'warn'); return; }
-  docLista('Apresentação de crianças', `<table><tr><th>Dia</th><th>Criança</th><th>Nascimento</th><th>Pai</th><th>Mãe</th><th>Livro</th><th>Folha</th></tr>${[...l].reverse().map(c => `<tr><td>${fmtData(c.data)}</td><td>${esc(c.nome)}</td><td>${fmtData(c.nascimento)}</td><td>${esc(c.pai)}</td><td>${esc(c.mae)}</td><td>${esc(c.livro)}</td><td>${esc(c.folha)}</td></tr>`).join('')}</table>`);
+  docLista('Apresentação de crianças', `<table><tr><th>Dia</th><th>Criança</th><th>Nascimento</th><th>Pai</th><th>Mãe</th></tr>${[...l].reverse().map(c => `<tr><td>${fmtData(c.data)}</td><td>${esc(c.nome)}</td><td>${fmtData(c.nascimento)}</td><td>${esc(c.pai)}</td><td>${esc(c.mae)}</td></tr>`).join('')}</table>`);
 }
 const htmlCertificado = c => {
   const g = IG(), o = c.sexo === 'Menina' ? 'a' : c.sexo === 'Menino' ? 'o' : 'o(a)';
-  const reg = [c.livro && `livro nº ${esc(c.livro)}`, c.folha && `folha nº ${esc(c.folha)}`].filter(Boolean).join(', ');
   const ass = [[c.pastor, 'Pastor'], c.pai && [c.pai, 'Pai'], c.mae && [c.mae, 'Mãe']].filter(Boolean);
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Certificado de ${esc(c.nome)}</title><style>
   @page { size: A4 landscape; margin: 10mm; }
@@ -1050,14 +1047,14 @@ const htmlCertificado = c => {
   .q img { height: 25mm; } .ig { margin: 2mm 0 0; font-size: 16px; line-height: 1.35; color: #1f4866; } .ig b { display: block; font-size: 19px; }
   h1 { margin: 5mm 0 4mm; font-size: 33px; font-weight: 400; line-height: 1.2; color: #1f4866; }
   p { margin: 0; max-width: 215mm; } .nome { margin: 2mm 0 3mm; font-size: 32px; line-height: 1.25; font-weight: 700; }
-  .reg { margin-top: 3mm; font-size: 15px; color: #445160; } .dt { margin-top: 4mm; }
+  .dt { margin-top: 4mm; }
   .as { display: flex; gap: 12mm; width: 100%; margin-top: auto; } .as div { flex: 1; padding-top: 2mm; border-top: 1px solid #1c2733; font-size: 15px; line-height: 1.35; } .as small { display: block; color: #445160; font-size: 14px; }
   </style></head><body><div class="q">
   <img src="${new URL('img/emblema-azul.png', location.href).href}" alt=""><p class="ig"><b>${esc(g.nome)}</b>${esc(g.extensao)}</p>
   <h1>Certificado de apresentação de criança</h1>
   <p>Certificamos que</p><p class="nome">${esc(c.nome)}</p>
   <p>${[c.nascimento && `nascid${o} em ${dataTexto(c.nascimento)}`, `filh${o} de ${esc(filhoDe(c))}`].filter(Boolean).join(', ')}, foi apresentad${o} ao Senhor nesta igreja no dia ${dataTexto(c.data)}, conforme Lucas 2.22.</p>
-  ${reg ? `<p class="reg">Registro: ${reg}.</p>` : ''}<p class="dt">${esc(g.cidade)} – ${esc(g.uf)}, ${dataTexto(c.data)}</p>
+  <p class="dt">${esc(g.cidade)} – ${esc(g.uf)}, ${dataTexto(c.data)}</p>
   <div class="as">${ass.map(([n, r]) => `<div>${esc(n || '') || '&nbsp;'}<small>${r}</small></div>`).join('')}</div>
   </div></body></html>`;
 };
@@ -1422,8 +1419,8 @@ function gerarDemo() {
   }
   const rel = n => { const d = hoje(); d.setDate(d.getDate() + n); return iso(d); };
   const local = 'Templo – ' + IG().cidade;
-  const filho = (nome, sexo, pai, mae, nasc, dias, folha) => ({ id: uid(), nome, sexo, pai, mae, nascimento: rel(-nasc), data: rel(-dias), pastor: IG().pastor || '', livro: '1', folha, telefone: '', obs: '' });
-  novo.criancas = [filho('Ester Vitória Pereira', 'Menina', 'Marcos Vinícius Pereira', 'Juliana Pereira', 120, 40, '12'), filho('Samuel Oliveira Gomes', 'Menino', '', 'Raquel Oliveira', 420, 330, '9'), filho('Isaque Lima Correia', 'Menino', 'Daniel Correia', 'Ana Lima', 800, 700, '5')];
+  const filho = (nome, sexo, pai, mae, nasc, dias) => ({ id: uid(), nome, sexo, pai, mae, nascimento: rel(-nasc), data: rel(-dias), pastor: IG().pastor || '', telefone: '', obs: '' });
+  novo.criancas = [filho('Ester Vitória Pereira', 'Menina', 'Marcos Vinícius Pereira', 'Juliana Pereira', 120, 40), filho('Samuel Oliveira Gomes', 'Menino', '', 'Raquel Oliveira', 420, 330), filho('Isaque Lima Correia', 'Menino', 'Daniel Correia', 'Ana Lima', 800, 700)];
   novo.eventos = [
     { id: uid(), titulo: 'Congresso de Senhoras', data: rel(14), inicio: '19:00', fim: '21:30', local, responsavel: 'Dep. de Senhoras', descricao: 'Exemplo de evento.' },
     { id: uid(), titulo: 'Batismo nas Águas', data: rel(22), inicio: '08:00', fim: '11:00', local: 'Rio Curuá', responsavel: 'Pastor', descricao: 'Candidatos devem participar da aula preparatória.' },
@@ -2554,7 +2551,7 @@ async function entrarComo(user) {
   if (!PAPEIS[usuario.papel] || usuario.papel === 'pendente' || usuario.ativo === false) { pararListeners(); telaPendente(); return; }
   updateDoc(ref, { ultimoAcesso: agora }).catch(() => {});
   db = normalizar({});
-  base = { membros: new Map(), entradas: new Map(), despesas: new Map(), eventos: new Map(), cultos: new Map(), log: new Map(), historia: new Map(), patrimonio: new Map(), config: '' };
+  base = baseVazia();
   const ultimo = snap.data().ultimoAcesso;
   iniciarListeners();
   if (!ultimo || Date.now() - new Date(ultimo) > 3600000) { registrar('Entrou no sistema'); salvar(); }
