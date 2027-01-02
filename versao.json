@@ -1,19 +1,19 @@
 {
- "versao": "2.4.2",
+ "versao": "2.5.0",
  "novidades": [
-  "Correção: a versão 2.4.1 podia não deixar entrar no sistema",
-  "Apresentação de crianças sem livro e folha"
+  "Lançar oferta e dízimo direto no evento e no culto",
+  "Trocar as fotos da igreja em Administração, Fotos"
  ],
  "arquivos": {
-  "index.html": "8d53baf73bef50dc28d5e262c65e0b4cd99a0cf42218f10d093cfe2a3c4a12b9",
-  "css/style.css": "2c00b79fd712932815245e15497e1323165be9e337e02c4856e0ee9a06dd23fc",
-  "js/app.js": "3cff112c6f0d33f4612169ef2ed319fec8d85c98fe580caf125510b5e5b1f007",
-  "js/atualizar.js": "178c63dfedf1d7c5b33373a256e8510e3032fa1a4fbaa83d799110ac799247bd",
+  "index.html": "a957a7bae4957ae4b308cfe658a1464dc05e3a1b651ef93f1d4b659fa6491e64",
+  "css/style.css": "72576d38075c9d2d8665cfa290c73e84709a835496d6fb521e2acb9f5bdcabc0",
+  "js/app.js": "f556284ab08dc7d235dc7bbcb8b301d7788d33fa3656b70a1bb1c25e9608b24c",
+  "js/atualizar.js": "a1c56c51cb590fc63489a0a7df0abab2a7b09895771839a2545ab791716ad8ac",
   "js/firebase/firebase-app.js": "51c7e6d4d04712c107f737df6169490de69dcc3833ebf988e536994b98eff460",
   "js/firebase/firebase-auth.js": "1c1b9ea1bd9ece91a2a4397c7334b1f0f94b65fca84529b7e6f9ba9a60c49b1f",
   "js/firebase/firebase-firestore.js": "0366e74c38a107145013a4ae806c170f9309057ff5405f3cf908adcb0826d9bb",
   "js/firebase-config.js": "918612bfd641e6fcb03e7b1fcd3af1ad31bfc58390e6b68e963f56e2714cdf13",
-  "js/pasta.js": "66b6fba4476248d81de89ad6e07b3465db4e56272002094a018e011c02d577c9",
+  "js/pasta.js": "8625e1e0b84b2f53f19e3a2ca08676fd671a235b2173894e5657fc8b4a512c83",
   "img/emblema-azul.png": "aab44ba13d90ceb508ea85d5497ab22fb4e34ce9368832abda68f6c772520058",
   "img/emblema.png": "6267671c31266f41dbdef725c36045262e9d0bd05134b0b1ca4e956862fcb36f",
   "img/icons/apple-touch-icon.png": "858b45403443ff2580c4c44d00df17544ab681ef8f82bc6cdf5c250cb549ff6f",

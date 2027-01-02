@@ -194,7 +194,7 @@ function montar(d) {
       const [a, n] = pMes(m), en = d.entradas.filter(x => mes(x.data) === m).sort((x, y) => x.data.localeCompare(y.data)), de = d.despesas.filter(x => mes(x.data) === m).sort((x, y) => x.data.localeCompare(y.data));
       const s = l => l.reduce((t, x) => t + (Number(x.valor) || 0), 0), grupo = (l, k) => Object.entries(l.reduce((o, x) => { o[x[k]] = (o[x[k]] || 0) + Number(x.valor); return o; }, {}));
       const tab = (l, k) => `<table>${grupo(l, k).map(([r, v]) => `<tr><th>${e(r)}</th><td class="n">R$ ${dinheiro(v)}</td></tr>`).join('')}<tr><th>Total</th><td class="n"><b>R$ ${dinheiro(s(l))}</b></td></tr></table>`;
-      add(['Financeiro', a, n, 'Entradas.csv'], csv([['Recibo', 'Data', 'Tipo', 'Nome', 'Culto', 'Forma', 'Quantidade', 'Valor', 'Observação'], ...en.map(x => [x.numero ? String(x.numero).padStart(4, '0') : '', dataBR(x.data), x.tipo, x.nome, d.nomeCulto(x.cultoKey), x.forma, x.qtd || '', dinheiro(x.valor), x.obs])]));
+      add(['Financeiro', a, n, 'Entradas.csv'], csv([['Recibo', 'Data', 'Tipo', 'Nome', 'Culto ou evento', 'Forma', 'Quantidade', 'Valor', 'Observação'], ...en.map(x => [x.numero ? String(x.numero).padStart(4, '0') : '', dataBR(x.data), x.tipo, x.nome, d.nomeCulto(x.cultoKey), x.forma, x.qtd || '', dinheiro(x.valor), x.obs])]));
       add(['Financeiro', a, n, 'Despesas.csv'], csv([['Data', 'Categoria', 'Descrição', 'Forma', 'Valor'], ...de.map(x => [dataBR(x.data), x.categoria, x.descricao, x.forma, dinheiro(x.valor)])]));
       add(['Financeiro', a, n, 'Resumo do mês.html'], pagina(`Financeiro ${n} ${a}`, `<h1>${n.slice(3)} de ${a}</h1><p class="sub">Resultado do mês: R$ ${dinheiro(s(en) - s(de))}</p><h2>Entradas</h2>${tab(en, 'tipo')}<h2>Saídas</h2>${tab(de, 'categoria')}`));
     });

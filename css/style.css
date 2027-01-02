@@ -320,7 +320,7 @@ dialog::backdrop { background: rgba(16, 26, 37, .5); }
    A foto do templo ocupa a tela e some no azul do emblema; tudo fica direto por cima. */
 .auth { --fim: #0f2a3d; --tinta: #fff; --tinta-2: rgba(255, 255, 255, .78); --linha-2: rgba(255, 255, 255, .34); --barro: #ffc2b0; --azul: #fff;
   position: relative; isolation: isolate; display: grid; justify-items: center; align-items: end; min-height: 100vh; min-height: 100dvh; padding: 32px 22px max(34px, 7vh); overflow: hidden; background: var(--fim); color: #fff; }
-.auth::before { content: ""; position: absolute; z-index: -2; inset: -16px -16px auto; height: 74%; background: url("../img/igreja.jpg") center 38% / cover; filter: blur(3.5px) brightness(.74); }
+.auth::before { content: ""; position: absolute; z-index: -2; inset: -16px -16px auto; height: 74%; background: var(--foto-entrada, url("../img/igreja.jpg")) center var(--foto-entrada-y, 38%) / cover; filter: blur(3.5px) brightness(.74); }
 .auth::after { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(180deg, rgba(15, 42, 61, .1) 0, rgba(15, 42, 61, .28) 26%, rgba(15, 42, 61, .86) 50%, var(--fim) 66%); }
 .auth.forma::after, .auth.legal::after { background: linear-gradient(180deg, rgba(15, 42, 61, .5) 0, rgba(15, 42, 61, .84) 28%, var(--fim) 62%); }
 .auth-c { width: min(372px, 100%); }
@@ -528,7 +528,7 @@ tr.cancelado .pill { text-decoration: line-through; color: var(--tinta-2); }
 .painel { container: painel / inline-size; } .painel > * + * { margin-top: 24px; } .painel > section > h2 { margin-bottom: 14px; }
 .capa { overflow: hidden; border: 1px solid var(--linha); border-radius: 18px; background: var(--papel); }
 .capa-t { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: center; min-height: 236px; padding: 30px 32px; background: #0f2a3d; color: #fff; }
-.capa-t::before { content: ""; position: absolute; z-index: -2; inset: 0 0 0 32%; background: url("../img/igreja.jpg") center 21% / cover; }
+.capa-t::before { content: ""; position: absolute; z-index: -2; inset: 0 0 0 32%; background: var(--foto-inicio, url("../img/igreja.jpg")) center var(--foto-inicio-y, 21%) / cover; }
 .capa-t::after { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, #0f2a3d 32%, rgba(15, 42, 61, .72) 46%, rgba(15, 42, 61, .12) 68%, rgba(15, 42, 61, .12) 100%); }
 .capa h1 { margin: 4px 0 6px; font: 700 34px/1.12 Georgia, "Times New Roman", serif; letter-spacing: 0; text-wrap: balance; }
 .capa-t > p { margin: 0; color: rgba(255, 255, 255, .88); text-wrap: pretty; }
@@ -570,7 +570,7 @@ button.capa-p { cursor: pointer; } button.capa-p:hover { background: var(--papel
 }
 @container painel (max-width: 600px) {
   /* No celular a foto fica em cima e o texto embaixo dela */
-  .capa-t { min-height: 0; padding: 152px 20px 22px; } .capa-t::before { inset: 0; background-size: 136% auto; background-position: 46% 0; background-repeat: no-repeat; } .capa-t::after { background: linear-gradient(180deg, rgba(15, 42, 61, .06) 40px, rgba(15, 42, 61, .84) 152px, #0f2a3d 210px); }
+  .capa-t { min-height: 0; padding: 152px 20px 22px; } .capa-t::before { inset: 0; background-size: 136% auto; background-position: 46% 0; background-repeat: no-repeat; } [data-foto-inicio] .capa-t::before { inset: 0 0 auto; height: 216px; background-size: cover; background-position: center var(--foto-inicio-y); } .capa-t::after { background: linear-gradient(180deg, rgba(15, 42, 61, .06) 40px, rgba(15, 42, 61, .84) 152px, #0f2a3d 210px); }
   .capa h1 { max-width: none; font-size: 27px; } .capa-t > p { max-width: none; } .capa .capa-v { margin-top: 14px; }
   .capa-p { padding: 16px 0; } .cp:first-child:nth-last-child(odd) { grid-column: 1 / -1; } .cp:first-child:nth-last-child(odd) ~ .cp { border-left: 0; }
 }
@@ -603,3 +603,14 @@ button.capa-p { cursor: pointer; } button.capa-p:hover { background: var(--papel
 .sem-data ul { columns: 220px; margin: 8px 0 0; padding-left: 18px; }
 @media (max-width: 340px) { .aniv .av { display: none; } }
 @media (min-width: 641px) { .who-cell small.so-cel { display: none; } }
+
+/* Dízimos e ofertas dentro da janela do culto e do evento */
+.reuniao { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--linha); } .reuniao .toolbar { margin-bottom: 12px; } .reuniao p { margin: 0; }
+
+/* ---------- Fotos da igreja (Administração) ---------- */
+.fotos-l { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 20px; margin-top: 16px; }
+.fotos-l img, .foto-prev { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; }
+.fotos-l h3 { margin: 12px 0 0; } .fotos-l p { margin: 0 0 12px; }
+.foto-prev { aspect-ratio: 2 / 1; margin-bottom: 14px; } .foto-prev ~ * { margin-bottom: 14px; }
+#ftAlt input { width: 100%; accent-color: var(--azul); } #ftAlt[hidden], #ftOrig[hidden] { display: none; }
+.btn:focus-within:has(input[type=file]) { outline: 2px solid var(--azul); outline-offset: 2px; }
