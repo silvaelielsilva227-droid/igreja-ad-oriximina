@@ -602,7 +602,7 @@ button.capa-p { cursor: pointer; } button.capa-p:hover { background: var(--papel
 .sem-data { margin-top: 18px; }
 .sem-data ul { columns: 220px; margin: 8px 0 0; padding-left: 18px; }
 @media (max-width: 340px) { .aniv .av { display: none; } }
-@media (min-width: 641px) { .who-cell small.so-cel { display: none; } }
+@media (min-width: 641px) { .who-cell small.so-cel, td small.so-cel { display: none; } }
 
 /* Dízimos e ofertas dentro da janela do culto e do evento */
 .reuniao { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--linha); } .reuniao .toolbar { margin-bottom: 12px; } .reuniao p { margin: 0; }

@@ -1,13 +1,13 @@
 {
- "versao": "2.5.0",
+ "versao": "2.5.1",
  "novidades": [
-  "Lançar oferta e dízimo direto no evento e no culto",
-  "Trocar as fotos da igreja em Administração, Fotos"
+  "Categoria Custeio do pastor nas saídas",
+  "Tabela de despesas melhor no celular"
  ],
  "arquivos": {
-  "index.html": "a957a7bae4957ae4b308cfe658a1464dc05e3a1b651ef93f1d4b659fa6491e64",
-  "css/style.css": "72576d38075c9d2d8665cfa290c73e84709a835496d6fb521e2acb9f5bdcabc0",
-  "js/app.js": "f556284ab08dc7d235dc7bbcb8b301d7788d33fa3656b70a1bb1c25e9608b24c",
+  "index.html": "6bca84a1a53abe11fab84d2f2e5b40fc60c235c72da3b55d0895dead1eac5f4b",
+  "css/style.css": "d41154e10f102e45f6c2c619bf4ef98daa6bfcda2a1271992602a3ea0ec98db4",
+  "js/app.js": "743f0c646323f9bc562c60b6a0e76e274a0d5a44df97e52a1565136bc4b6decb",
   "js/atualizar.js": "a1c56c51cb590fc63489a0a7df0abab2a7b09895771839a2545ab791716ad8ac",
   "js/firebase/firebase-app.js": "51c7e6d4d04712c107f737df6169490de69dcc3833ebf988e536994b98eff460",
   "js/firebase/firebase-auth.js": "1c1b9ea1bd9ece91a2a4397c7334b1f0f94b65fca84529b7e6f9ba9a60c49b1f",

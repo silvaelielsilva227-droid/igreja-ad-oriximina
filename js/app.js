@@ -56,7 +56,7 @@ const TIPOS_ENTRADA = ['Dízimo', 'Oferta Especial', 'Oferta Evangelização', '
 const COR_ENTRADA = { 'Dízimo': '#1b4f8a', 'Oferta Especial': '#2f7d6b', 'Oferta Evangelização': '#6b5a9e', 'Doação': '#b06a24', 'Voto': '#a8487c', 'Oferta': '#2f6ea8', 'Oferta Missionária': '#7d6a1f', 'Campanha': '#9c2f3f', 'Outros': '#64748b' };
 const FORMAS = ['Dinheiro', 'PIX', 'Cartão', 'Transferência'];
 const COR_FORMA = { 'Dinheiro': '#10b981', 'PIX': '#06b6d4', 'Cartão': '#8b5cf6', 'Transferência': '#f59e0b' };
-const CAT_DESPESA = ['Energia', 'Água', 'Aluguel', 'Manutenção', 'Limpeza', 'Material', 'Missões', 'Ação Social', 'Eventos', 'Ajuda de custo', 'Outros'];
+const CAT_DESPESA = ['Energia', 'Água', 'Aluguel', 'Manutenção', 'Limpeza', 'Material', 'Missões', 'Ação Social', 'Eventos', 'Custeio do pastor', 'Ajuda de custo', 'Outros'];
 const CARGOS = ['Membro', 'Congregado', 'Auxiliar', 'Diácono', 'Diaconisa', 'Presbítero', 'Evangelista', 'Missionário', 'Missionária', 'Pastor', 'Pastora'];
 const ESTADO_CIVIL = ['', 'Solteiro(a)', 'Casado(a)', 'Viúvo(a)', 'Divorciado(a)', 'União estável'];
 const OBREIROS = ['Pastor', 'Pastora', 'Presbítero', 'Evangelista', 'Diácono', 'Diaconisa', 'Missionário', 'Missionária'];
@@ -778,9 +778,9 @@ function tabDespesas() {
   const rows = noMes(db.despesas, ui.y, ui.m).filter(d => !ui.f.cat || d.categoria === ui.f.cat).sort((a, b) => b.data.localeCompare(a.data));
   if (!rows.length) return vazioHtml('receipt', `Nenhuma despesa em ${MESES[ui.m].toLowerCase()} de ${ui.y}.`);
   return `<div class="table-wrap"><table>
-    <thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th class="opc">Forma</th><th class="num">Valor</th><th><span class="sr">Ações</span></th></tr></thead>
-    <tbody>${rows.map(d => `<tr><td>${fmtDM(d.data)}</td><td>${esc(d.descricao)}</td><td>${esc(d.categoria)}</td><td class="opc muted">${esc(d.forma)}</td><td class="num"><b>${brl(d.valor)}</b></td><td class="actions">${ed ? `<button class="btn ico" data-act="editarDespesa" data-id="${d.id}" data-tip="Editar" aria-label="Editar">${ic('edit')}</button><button class="btn ico" data-act="excluirDespesa" data-id="${d.id}" data-tip="Excluir" aria-label="Excluir">${ic('trash')}</button>` : ''}</td></tr>`).join('')}</tbody>
-    <tfoot><tr><td colspan="3">Total</td><td class="opc"></td><td class="num">${brl(soma(rows))}</td><td></td></tr></tfoot></table></div>`;
+    <thead><tr><th>Data</th><th>Descrição</th><th class="opc">Categoria</th><th class="opc">Forma</th><th class="num">Valor</th><th><span class="sr">Ações</span></th></tr></thead>
+    <tbody>${rows.map(d => `<tr><td>${fmtDM(d.data)}</td><td>${esc(d.descricao)}<small class="so-cel">${esc(d.categoria)}</small></td><td class="opc">${esc(d.categoria)}</td><td class="opc muted">${esc(d.forma)}</td><td class="num"><b>${brl(d.valor)}</b></td><td class="actions">${ed ? `<button class="btn ico" data-act="editarDespesa" data-id="${d.id}" data-tip="Editar" aria-label="Editar">${ic('edit')}</button><button class="btn ico" data-act="excluirDespesa" data-id="${d.id}" data-tip="Excluir" aria-label="Excluir">${ic('trash')}</button>` : ''}</td></tr>`).join('')}</tbody>
+    <tfoot><tr><td colspan="2">Total</td><td class="opc"></td><td class="opc"></td><td class="num">${brl(soma(rows))}</td><td></td></tr></tfoot></table></div>`;
 }
 function abrirDespesa(id) {
   if (!edita('despesas')) return;
