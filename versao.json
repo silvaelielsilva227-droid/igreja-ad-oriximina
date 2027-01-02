@@ -1,14 +1,14 @@
 {
- "versao": "2.4.0",
+ "versao": "2.4.1",
  "novidades": [
   "Aba Aniversariantes, com todos por mês, botão do WhatsApp e lista para imprimir",
   "Aba Crianças, para registrar a apresentação com o nome dos pais e imprimir o certificado"
  ],
  "arquivos": {
-  "index.html": "b545e6174b0546f3fdcb40e9685b7c7885b3b70d28919709b0e0dbd0699c7547",
+  "index.html": "d235d749a109f807f023c5940273f6abdc36fe9c64c662bc610ddc48ff5ab3b6",
   "css/style.css": "2c00b79fd712932815245e15497e1323165be9e337e02c4856e0ee9a06dd23fc",
-  "js/app.js": "5b605258f06536762e0609c84ea330e7f65ea2e00b203b1e98d5262b15a26343",
-  "js/atualizar.js": "a97ec562c893f447101c47cb5dc718134056949901a517886d876f48e831b2fd",
+  "js/app.js": "dbac2fe615e087b2a7b0fcc9bf5184ba7a058d086542cd55879525d1e1c80dbf",
+  "js/atualizar.js": "c3ac727fc4bee5d6c907a02acdcb3c4dbb8689a79ad95565cd26393e546124c1",
   "js/firebase/firebase-app.js": "51c7e6d4d04712c107f737df6169490de69dcc3833ebf988e536994b98eff460",
   "js/firebase/firebase-auth.js": "1c1b9ea1bd9ece91a2a4397c7334b1f0f94b65fca84529b7e6f9ba9a60c49b1f",
   "js/firebase/firebase-firestore.js": "0366e74c38a107145013a4ae806c170f9309057ff5405f3cf908adcb0826d9bb",

@@ -3,7 +3,7 @@
    Baixa os arquivos da versão publicada, confere um por um e só então troca.
    Os dados ficam no Firebase e neste aparelho: nada deles é tocado.
    ===================================================================== */
-import { base64 } from './pasta.js?v=4.5';
+import { base64 } from './pasta.js?v=4.6';
 const REPO = 'silvaelielsilva227-droid/igreja-ad-oriximina';
 const cap = (plugin, metodo, o = {}) => window.Capacitor.nativePromise(plugin, metodo, o);
 const temCap = () => !!(window.Capacitor && window.Capacitor.nativePromise && (window.Capacitor.PluginHeaders || []).some(h => h.name === 'WebView'));

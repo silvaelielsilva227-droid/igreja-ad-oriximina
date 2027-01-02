@@ -14,8 +14,8 @@ import {
   collection, onSnapshot, writeBatch, query, orderBy, limit,
 } from './firebase/firebase-firestore.js';
 import { FIREBASE_CONFIG } from './firebase-config.js';
-import * as Pasta from './pasta.js?v=4.5';
-import * as Atualizar from './atualizar.js';
+import * as Pasta from './pasta.js?v=4.6';
+import * as Atualizar from './atualizar.js?v=4.6';
 
 const fbApp = initializeApp(FIREBASE_CONFIG);
 const auth = getAuth(fbApp);
